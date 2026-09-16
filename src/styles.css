@@ -484,6 +484,9 @@
 
   .doc-scale {
     transform: none !important;
+    scale: none !important;
+    translate: none !important;
+    rotate: none !important;
     width: 21cm !important;
     margin: 0 !important;
     zoom: 1 !important;
