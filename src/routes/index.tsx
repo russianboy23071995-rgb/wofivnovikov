@@ -215,7 +215,7 @@ function Index() {
     });
   }
 
-  function handleRowClick(index: number, event: React.MouseEvent) {
+  function handleRowClick(index: number, event: React.MouseEvent, toggle = false) {
     const room = rooms[index]!;
     if (event.shiftKey && anchor !== null) {
       const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
@@ -223,7 +223,7 @@ function Index() {
       setSelected((prev) => Array.from(new Set([...prev, ...range])));
       return;
     }
-    if (event.metaKey || event.ctrlKey) {
+    if (toggle || event.metaKey || event.ctrlKey) {
       setSelected((prev) =>
         prev.includes(room.id) ? prev.filter((id) => id !== room.id) : [...prev, room.id],
       );
@@ -233,6 +233,7 @@ function Index() {
     setSelected([room.id]);
     setAnchor(index);
   }
+
 
   function assignFloor(floorId: string) {
     patchSelected({ floorId });
