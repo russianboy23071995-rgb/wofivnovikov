@@ -563,7 +563,7 @@ function Index() {
                               checked={isSelected}
                               onClick={(event) => {
                                 event.stopPropagation();
-                                handleRowClick(index, event);
+                                handleRowClick(index, event, true);
                               }}
                               onChange={() => undefined}
                             />
