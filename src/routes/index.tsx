@@ -487,7 +487,7 @@ function Index() {
           <section
             className={`print-area ${showPreview ? "" : "hidden xl:hidden"} xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:overflow-y-auto`}
           >
-            <div className="doc-scale w-[21cm] origin-top-left scale-[0.47]">
+            <div className="doc-scale">
               <DocumentPreview info={info} floors={floors} rooms={rooms} />
             </div>
           </section>

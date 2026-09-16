@@ -441,7 +441,9 @@
 
 /* Bildschirm-Vorschau skalieren */
 .doc-scale {
-  transform-origin: top center;
+  transform-origin: top left;
+  transform: scale(0.47);
+  width: 21cm;
 }
 
 @media print {
