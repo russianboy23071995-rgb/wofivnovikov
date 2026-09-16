@@ -421,6 +421,8 @@
   background-color: #d8d8d8;
   color: transparent;
   border-color: #bbb;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
 }
 
 .doc-signoff {
