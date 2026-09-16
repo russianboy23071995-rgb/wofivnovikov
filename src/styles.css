@@ -421,6 +421,8 @@
   background-color: #d8d8d8;
   color: transparent;
   border-color: #bbb;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
 }
 
 .doc-signoff {
@@ -440,11 +442,11 @@
 }
 
 /* Geschoss-Farben für die Arbeitsfläche */
-.tint-1 { --tint: oklch(0.78 0.13 88); }   /* Gold */
-.tint-2 { --tint: oklch(0.63 0.13 55); }   /* Kupfer */
-.tint-3 { --tint: oklch(0.55 0.16 27); }   /* Rot */
-.tint-4 { --tint: oklch(0.58 0.08 75); }   /* Bronze */
-.tint-5 { --tint: oklch(0.72 0.14 68); }   /* Bernstein */
+.tint-1 { --tint: oklch(0.62 0.17 255); }  /* Blau */
+.tint-2 { --tint: oklch(0.66 0.14 175); }  /* Petrol */
+.tint-3 { --tint: oklch(0.72 0.16 130); }  /* Grün */
+.tint-4 { --tint: oklch(0.78 0.14 85); }   /* Gold */
+.tint-5 { --tint: oklch(0.58 0.18 320); }  /* Violett */
 
 @keyframes tint-shimmer {
   0%, 100% { background-position: -140% 0; }
@@ -492,6 +494,11 @@
   @page {
     size: A4;
     margin: 0;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   html, body {
