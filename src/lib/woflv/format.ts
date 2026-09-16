@@ -77,7 +77,7 @@ export function toPrefaceBlocks(text: string): PrefaceBlock[] {
     .map((block) => block.trim())
     .filter(Boolean)
     .map((block) => {
-      const [first, ...rest] = block.split("\n");
+      const [first = "", ...rest] = block.split("\n");
       const title = first.trim();
       if (/^\d+\.\s/.test(title)) {
         return { title, body: rest.join("\n").trim() };

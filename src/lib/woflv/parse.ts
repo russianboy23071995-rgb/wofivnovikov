@@ -40,7 +40,7 @@ function isRoomLabel(label: string): boolean {
 function trimGermanNumber(value: string): string {
   const text = value.trim();
   if (!text.includes(",")) return text;
-  const [whole, frac] = text.split(",");
+  const [whole = "", frac = ""] = text.split(",");
   const trimmed = frac.replace(/0+$/, "");
   return trimmed ? `${whole},${trimmed}` : whole;
 }
@@ -125,7 +125,7 @@ function parseRoomBlock(grid: Grid, startRow: number): { room: ParsedRoom; next:
           line = `- ${line}`;
         } else if (
           calculationLines.length > 0 &&
-          !calculationLines[calculationLines.length - 1].startsWith("Abzüge")
+          !(calculationLines[calculationLines.length - 1] ?? "").startsWith("Abzüge")
         ) {
           line = `+ ${line}`;
         }
