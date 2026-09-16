@@ -1,0 +1,35 @@
+export type AreaKind = "living" | "usable" | "none";
+
+export type Factor = "0 %" | "25 %" | "50 %" | "100 %";
+
+export interface RoomItem {
+  id: string;
+  number: string;
+  name: string;
+  rawArea: number;
+  calculationLines: string[];
+  floorId: string;
+  areaKind: AreaKind;
+  factor: Factor;
+}
+
+export interface FloorItem {
+  id: string;
+  name: string;
+}
+
+export interface ObjectInfo {
+  objectName: string;
+  address: string;
+  objectDescription: string;
+  prefaceVariant: "onSite" | "fromPlans";
+  prefaceText: string;
+  footerLocation: string;
+  footerDate: string;
+}
+
+export interface ProjectState {
+  info: ObjectInfo;
+  floors: FloorItem[];
+  rooms: RoomItem[];
+}
