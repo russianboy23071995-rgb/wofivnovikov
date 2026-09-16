@@ -167,24 +167,29 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                       )}
                     </td>
                     <td className="col-factor">{room.factor.replace(" ", "")}</td>
-                    <td className="col-area">
-                      {room.areaKind === "usable" ? formatArea(room.rawArea) : "-"}
+                    <td
+                      className={`col-area${room.areaKind === "usable" ? "" : " doc-cell-muted"}`}
+                    >
+                      {room.areaKind === "usable" ? formatArea(room.rawArea) : ""}
                     </td>
-                    <td className="col-area">
-                      {room.areaKind === "living" ? formatArea(room.rawArea) : "-"}
+                    <td
+                      className={`col-area${room.areaKind === "living" ? "" : " doc-cell-muted"}`}
+                    >
+                      {room.areaKind === "living" ? formatArea(room.rawArea) : ""}
                     </td>
                   </tr>
                 ))}
                 <tr className="doc-sum-row">
                   <td colSpan={4}>{floor.name} - Summe Wohnfläche:</td>
-                  <td className="col-area" />
+                  <td className="col-area doc-cell-muted" />
                   <td className="col-area">{sumLiving > 0 ? formatArea(sumLiving) : ""}</td>
                 </tr>
                 <tr className="doc-sum-row">
                   <td colSpan={4}>{floor.name} - Summe Nutzfläche:</td>
                   <td className="col-area">{sumUsable > 0 ? formatArea(sumUsable) : ""}</td>
-                  <td className="col-area" />
+                  <td className="col-area doc-cell-muted" />
                 </tr>
+
               </tbody>
             </table>
           </PageFrame>

@@ -74,6 +74,12 @@ function emptyProject(): ProjectState {
   };
 }
 
+const AREA_LABEL: Record<AreaKind, string> = {
+  living: "Wohnfläche",
+  usable: "Nutzfläche",
+  none: "keine",
+};
+
 function Index() {
   const [project, setProject] = useState<ProjectState>(emptyProject);
   const [loaded, setLoaded] = useState(false);
@@ -81,6 +87,11 @@ function Index() {
   const [prefaceOpen, setPrefaceOpen] = useState(false);
   const [prefaceDraft, setPrefaceDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(true);
+  const [floorsOpen, setFloorsOpen] = useState(true);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [dropFloor, setDropFloor] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -103,6 +114,14 @@ function Index() {
   }, [project, loaded]);
 
   const { info, floors, rooms } = project;
+
+  const floorTint = useMemo(() => {
+    const map: Record<string, string> = {};
+    floors.forEach((floor, index) => {
+      map[floor.id] = `tint-${(index % 5) + 1}`;
+    });
+    return map;
+  }, [floors]);
 
   const totals = useMemo(() => {
     const living = rooms
@@ -133,6 +152,7 @@ function Index() {
         factor: "100 %",
       }));
       setProject((prev) => ({ ...prev, rooms: imported }));
+      setSelected([]);
       toast.success(`${imported.length} Räume übernommen.`);
     } catch {
       toast.error("Die Datei konnte nicht gelesen werden.");
@@ -145,6 +165,17 @@ function Index() {
     setProject((prev) => ({
       ...prev,
       rooms: prev.rooms.map((room) => (room.id === id ? { ...room, ...patch } : room)),
+    }));
+  }
+
+  function patchSelected(patch: Partial<RoomItem>) {
+    if (selected.length === 0) {
+      toast.error("Bitte zuerst Räume markieren.");
+      return;
+    }
+    setProject((prev) => ({
+      ...prev,
+      rooms: prev.rooms.map((room) => (selected.includes(room.id) ? { ...room, ...patch } : room)),
     }));
   }
 
@@ -184,17 +215,33 @@ function Index() {
     });
   }
 
-  function applyFromHere(index: number, floorId: string) {
-    setProject((prev) => ({
-      ...prev,
-      rooms: prev.rooms.map((room, roomIndex) =>
-        roomIndex >= index ? { ...room, floorId } : room,
-      ),
-    }));
+  function handleRowClick(index: number, event: React.MouseEvent, toggle = false) {
+    const room = rooms[index]!;
+    if (event.shiftKey && anchor !== null) {
+      const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
+      const range = rooms.slice(from, to + 1).map((item) => item.id);
+      setSelected((prev) => Array.from(new Set([...prev, ...range])));
+      return;
+    }
+    if (toggle || event.metaKey || event.ctrlKey) {
+      setSelected((prev) =>
+        prev.includes(room.id) ? prev.filter((id) => id !== room.id) : [...prev, room.id],
+      );
+      setAnchor(index);
+      return;
+    }
+    setSelected([room.id]);
+    setAnchor(index);
+  }
+
+
+  function assignFloor(floorId: string) {
+    patchSelected({ floorId });
   }
 
   function resetAll() {
     setProject(emptyProject());
+    setSelected([]);
     toast.success("Projekt zurückgesetzt.");
   }
 
@@ -202,7 +249,7 @@ function Index() {
     info.prefaceText === PREFACE_ON_SITE || info.prefaceText === PREFACE_FROM_PLANS;
 
   const selectClass =
-    "h-9 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
+    "h-8 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
   return (
     <div className="min-h-screen bg-background">
@@ -270,214 +317,317 @@ function Index() {
         </main>
       ) : (
         <main
-          className={`app-main mx-auto grid max-w-[1800px] gap-6 px-6 py-6 ${
+          className={`app-main mx-auto grid max-w-[1800px] gap-4 px-6 py-4 ${
             showPreview ? "xl:grid-cols-[minmax(0,1fr)_26rem]" : "grid-cols-1"
           }`}
         >
-          <section className="no-print min-w-0 space-y-5">
-            <div className="grid gap-5 lg:grid-cols-3">
-              <div className="rounded-lg border border-border bg-card p-5 lg:col-span-2">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  Objektangaben
-                </h2>
-                <div className="mt-3 grid gap-3 md:grid-cols-3">
-                  <div>
-                    <Label htmlFor="objectName">Bezeichnung</Label>
-                    <Input
-                      id="objectName"
-                      value={info.objectName}
-                      placeholder="Reihenhaus"
-                      onChange={(event) => setInfo("objectName", event.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="address">Adresse</Label>
-                    <Input
-                      id="address"
-                      value={info.address}
-                      placeholder="Josef-Uebele-Straße 45, 86807 Buchloe"
-                      onChange={(event) => setInfo("address", event.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="footerDate">Datum</Label>
-                    <Input
-                      id="footerDate"
-                      value={info.footerDate}
-                      onChange={(event) => setInfo("footerDate", event.target.value)}
-                    />
-                  </div>
-                </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Unterschriftsort: {SIGNATURE_LOCATION}
-                </p>
-              </div>
+          <section className="no-print min-w-0 space-y-3">
+            {/* Kopfzeile: Objektangaben + Vorbemerkungen als eine Zeile */}
+            <div className="rounded-lg border border-border bg-card">
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left"
+                onClick={() => setSettingsOpen((value) => !value)}
+              >
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Objektangaben &amp; Vorbemerkungen
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {info.objectName || "ohne Bezeichnung"} · {info.address || "ohne Adresse"} ·{" "}
+                  {info.footerDate} ·{" "}
+                  {info.prefaceVariant === "onSite" ? "Vor-Ort-Aufmaß" : "Nach Planunterlagen"}
+                  {prefaceIsDefault ? "" : " (angepasst)"}
+                </span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {settingsOpen ? "▲" : "▼"}
+                </span>
+              </button>
 
-              <div className="rounded-lg border border-border bg-card p-5">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  Vorbemerkungen
-                </h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant={
-                      info.prefaceVariant === "onSite" && prefaceIsDefault ? "default" : "outline"
-                    }
-                    onClick={() => {
-                      setInfo("prefaceVariant", "onSite");
-                      setInfo("prefaceText", PREFACE_ON_SITE);
-                    }}
-                  >
-                    Vor-Ort-Aufmaß
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={
-                      info.prefaceVariant === "fromPlans" && prefaceIsDefault
-                        ? "default"
-                        : "outline"
-                    }
-                    onClick={() => {
-                      setInfo("prefaceVariant", "fromPlans");
-                      setInfo("prefaceText", PREFACE_FROM_PLANS);
-                    }}
-                  >
-                    Nach Planunterlagen
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setPrefaceDraft(info.prefaceText);
-                      setPrefaceOpen(true);
-                    }}
-                  >
-                    Text bearbeiten
-                  </Button>
-                </div>
-                {!prefaceIsDefault ? (
-                  <p className="mt-2 text-xs text-muted-foreground">Text individuell angepasst.</p>
-                ) : null}
-              </div>
-            </div>
+              {settingsOpen ? (
+                <div className="grid gap-4 border-t border-border p-4 lg:grid-cols-[2fr_1fr]">
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <div>
+                      <Label htmlFor="objectName">Bezeichnung</Label>
+                      <Input
+                        id="objectName"
+                        value={info.objectName}
+                        placeholder="Reihenhaus"
+                        onChange={(event) => setInfo("objectName", event.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="address">Adresse</Label>
+                      <Input
+                        id="address"
+                        value={info.address}
+                        placeholder="Josef-Uebele-Straße 45, 86807 Buchloe"
+                        onChange={(event) => setInfo("address", event.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="footerDate">Datum</Label>
+                      <Input
+                        id="footerDate"
+                        value={info.footerDate}
+                        onChange={(event) => setInfo("footerDate", event.target.value)}
+                      />
+                    </div>
+                  </div>
 
-            <div className="rounded-lg border border-border bg-card p-5">
-              <div className="flex items-center gap-3">
-                <h2 className="mr-auto text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  Geschosse ({floors.length})
-                </h2>
-                <Button size="sm" variant="outline" onClick={addFloor}>
-                  + Geschoss
-                </Button>
-              </div>
-              <div className="mt-3 grid gap-2 md:grid-cols-3 xl:grid-cols-4">
-                {floors.map((floor) => (
-                  <div key={floor.id} className="flex items-center gap-1">
-                    <Input
-                      value={floor.name}
-                      onChange={(event) => setFloorName(floor.id, event.target.value)}
-                    />
+                  <div className="flex flex-wrap items-end gap-2">
                     <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`${floor.name} entfernen`}
-                      disabled={floors.length <= 1}
-                      onClick={() => removeFloor(floor.id)}
+                      size="sm"
+                      variant={
+                        info.prefaceVariant === "onSite" && prefaceIsDefault ? "default" : "outline"
+                      }
+                      onClick={() => {
+                        setInfo("prefaceVariant", "onSite");
+                        setInfo("prefaceText", PREFACE_ON_SITE);
+                      }}
                     >
-                      −
+                      Vor-Ort-Aufmaß
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={
+                        info.prefaceVariant === "fromPlans" && prefaceIsDefault
+                          ? "default"
+                          : "outline"
+                      }
+                      onClick={() => {
+                        setInfo("prefaceVariant", "fromPlans");
+                        setInfo("prefaceText", PREFACE_FROM_PLANS);
+                      }}
+                    >
+                      Nach Planunterlagen
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setPrefaceDraft(info.prefaceText);
+                        setPrefaceOpen(true);
+                      }}
+                    >
+                      Text bearbeiten
                     </Button>
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : null}
             </div>
 
-            <div className="rounded-lg border border-border bg-card p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                Räume ({rooms.length})
-              </h2>
+            {/* Geschosse */}
+            <div className="rounded-lg border border-border bg-card">
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left"
+                onClick={() => setFloorsOpen((value) => !value)}
+              >
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Geschosse ({floors.length})
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {floors.map((floor) => floor.name).join(" · ")}
+                </span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {floorsOpen ? "▲" : "▼"}
+                </span>
+              </button>
+
+              {floorsOpen ? (
+                <div className="border-t border-border p-4">
+                  <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-4">
+                    {floors.map((floor) => (
+                      <div key={floor.id} className="flex items-center gap-1">
+                        <span
+                          className={`${floorTint[floor.id]} h-6 w-1.5 rounded-full`}
+                          style={{ background: "var(--tint)" }}
+                        />
+                        <Input
+                          className="h-8"
+                          value={floor.name}
+                          onChange={(event) => setFloorName(floor.id, event.target.value)}
+                        />
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`${floor.name} entfernen`}
+                          disabled={floors.length <= 1}
+                          onClick={() => removeFloor(floor.id)}
+                        >
+                          −
+                        </Button>
+                      </div>
+                    ))}
+                    <Button size="sm" variant="outline" onClick={addFloor}>
+                      + Geschoss
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Räume */}
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="mr-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Räume ({rooms.length}) · {selected.length} markiert
+                </h2>
+                <Button size="sm" variant="outline" onClick={() => patchSelected({ areaKind: "living" })}>
+                  Wohnfläche
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => patchSelected({ areaKind: "usable" })}>
+                  Nutzfläche
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => patchSelected({ areaKind: "none" })}>
+                  keine
+                </Button>
+                <span className="mx-1 h-5 w-px bg-border" />
+                {floors.map((floor) => (
+                  <button
+                    key={floor.id}
+                    type="button"
+                    className={`floor-chip ${floorTint[floor.id]} ${
+                      dropFloor === floor.id ? "is-drop-target" : ""
+                    } rounded-md px-3 py-1.5 text-sm`}
+                    onClick={() => assignFloor(floor.id)}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      setDropFloor(floor.id);
+                    }}
+                    onDragLeave={() => setDropFloor((id) => (id === floor.id ? null : id))}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDropFloor(null);
+                      assignFloor(floor.id);
+                    }}
+                  >
+                    {floor.name}
+                  </button>
+                ))}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="ml-auto"
+                  onClick={() => setSelected(rooms.map((room) => room.id))}
+                >
+                  Alle markieren
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
+                  Auswahl aufheben
+                </Button>
+              </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                „Ab hier“ ordnet alle folgenden Räume demselben Geschoss zu.
+                Zeile anklicken zum Markieren, mit Shift einen Bereich, mit Strg/Cmd einzeln
+                hinzufügen. Markierte Räume lassen sich auf ein Geschoss oben ziehen.
               </p>
+
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[820px] text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+                      <th className="py-2 pr-2 pl-2 w-8" />
                       <th className="py-2 pr-2">Nr.</th>
+
                       <th className="py-2 pr-2">Bezeichnung</th>
                       <th className="py-2 pr-2 text-right">Fläche</th>
                       <th className="py-2 pr-2">Geschoss</th>
                       <th className="py-2 pr-2">Art</th>
                       <th className="py-2 pr-2">Faktor</th>
-                      <th className="py-2" />
                     </tr>
                   </thead>
                   <tbody>
-                    {rooms.map((room, index) => (
-                      <tr key={room.id} className="border-b border-border/60 align-middle">
-                        <td className="py-1.5 pr-2 text-muted-foreground">{room.number}</td>
-                        <td className="py-1.5 pr-2">
-                          <Input
-                            className="h-9"
-                            value={room.name}
-                            onChange={(event) => updateRoom(room.id, { name: event.target.value })}
-                          />
-                        </td>
-                        <td className="whitespace-nowrap py-1.5 pr-2 text-right">
-                          {formatArea(room.rawArea)}
-                        </td>
-                        <td className="py-1.5 pr-2">
-                          <select
-                            className={selectClass}
-                            value={room.floorId}
-                            onChange={(event) =>
-                              updateRoom(room.id, { floorId: event.target.value })
+                    {rooms.map((room, index) => {
+                      const isSelected = selected.includes(room.id);
+                      return (
+                        <tr
+                          key={room.id}
+                          draggable
+                          onDragStart={(event) => {
+                            if (!isSelected) {
+                              setSelected([room.id]);
+                              setAnchor(index);
                             }
-                          >
-                            {floors.map((floor) => (
-                              <option key={floor.id} value={floor.id}>
-                                {floor.name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="py-1.5 pr-2">
-                          <select
-                            className={selectClass}
-                            value={room.areaKind}
-                            onChange={(event) =>
-                              updateRoom(room.id, { areaKind: event.target.value as AreaKind })
-                            }
-                          >
-                            <option value="living">Wohnfläche</option>
-                            <option value="usable">Nutzfläche</option>
-                            <option value="none">keine</option>
-                          </select>
-                        </td>
-                        <td className="py-1.5 pr-2">
-                          <select
-                            className={selectClass}
-                            value={room.factor}
-                            onChange={(event) =>
-                              updateRoom(room.id, { factor: event.target.value as Factor })
-                            }
-                          >
-                            <option value="100 %">100 %</option>
-                            <option value="50 %">50 %</option>
-                            <option value="25 %">25 %</option>
-                            <option value="0 %">0 %</option>
-                          </select>
-                        </td>
-                        <td className="py-1.5">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => applyFromHere(index, room.floorId)}
-                          >
-                            Ab hier
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                            event.dataTransfer.effectAllowed = "move";
+                            event.dataTransfer.setData("text/plain", room.id);
+                          }}
+                          onClick={(event) => handleRowClick(index, event)}
+                          className={`room-row ${floorTint[room.floorId] ?? ""} ${
+                            isSelected ? "is-selected" : ""
+                          } cursor-pointer border-b border-border/60 align-middle`}
+                        >
+                          <td className="py-1 pl-2 pr-2">
+                            <input
+                              type="checkbox"
+                              aria-label={`${room.name} markieren`}
+                              checked={isSelected}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleRowClick(index, event, true);
+                              }}
+                              onChange={() => undefined}
+                            />
+                          </td>
+                          <td className="py-1 pr-2 text-muted-foreground">{room.number}</td>
+
+                          <td className="py-1 pr-2">
+                            <Input
+                              className="h-8"
+                              value={room.name}
+                              onClick={(event) => event.stopPropagation()}
+                              onChange={(event) =>
+                                updateRoom(room.id, { name: event.target.value })
+                              }
+                            />
+                          </td>
+                          <td className="whitespace-nowrap py-1 pr-2 text-right">
+                            {formatArea(room.rawArea)}
+                          </td>
+                          <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
+                            <select
+                              className={selectClass}
+                              value={room.floorId}
+                              onChange={(event) =>
+                                updateRoom(room.id, { floorId: event.target.value })
+                              }
+                            >
+                              {floors.map((floor) => (
+                                <option key={floor.id} value={floor.id}>
+                                  {floor.name}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
+                            <select
+                              className={selectClass}
+                              value={room.areaKind}
+                              onChange={(event) =>
+                                updateRoom(room.id, { areaKind: event.target.value as AreaKind })
+                              }
+                            >
+                              <option value="living">{AREA_LABEL.living}</option>
+                              <option value="usable">{AREA_LABEL.usable}</option>
+                              <option value="none">{AREA_LABEL.none}</option>
+                            </select>
+                          </td>
+                          <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
+                            <select
+                              className={selectClass}
+                              value={room.factor}
+                              onChange={(event) =>
+                                updateRoom(room.id, { factor: event.target.value as Factor })
+                              }
+                            >
+                              <option value="100 %">100 %</option>
+                              <option value="50 %">50 %</option>
+                              <option value="25 %">25 %</option>
+                              <option value="0 %">0 %</option>
+                            </select>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
