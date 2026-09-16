@@ -452,10 +452,23 @@
 
   html, body {
     background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 21cm !important;
+    min-width: 0 !important;
   }
 
   .no-print {
     display: none !important;
+  }
+
+  .app-main {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    max-width: none !important;
+    width: 21cm !important;
   }
 
   .print-area {
@@ -464,13 +477,16 @@
     overflow: visible !important;
     padding: 0 !important;
     margin: 0 !important;
-    width: auto !important;
+    width: 21cm !important;
     max-width: none !important;
     height: auto !important;
   }
 
   .doc-scale {
     transform: none !important;
+    width: 21cm !important;
+    margin: 0 !important;
+    zoom: 1 !important;
   }
 
   .doc-root {
@@ -480,8 +496,11 @@
 
   .doc-page {
     box-shadow: none;
+    width: 21cm;
+    height: 29.6cm;
     break-after: page;
     page-break-after: always;
+    break-inside: avoid;
   }
 
   .doc-page:last-child {
