@@ -4,6 +4,14 @@ import { toast } from "sonner";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,8 +48,7 @@ export const Route = createFileRoute("/")({
 });
 
 const STORAGE_KEY = "woflv-project-v1";
-
-const FLOORS = DEFAULT_FLOOR_NAMES.map((name, index) => ({ id: `floor-${index}`, name }));
+const SIGNATURE_LOCATION = "Hamburg";
 
 function todayGerman() {
   return new Date().toLocaleDateString("de-DE", {
@@ -59,10 +66,10 @@ function emptyProject(): ProjectState {
       objectDescription: "",
       prefaceVariant: "onSite",
       prefaceText: PREFACE_ON_SITE,
-      footerLocation: "Hamburg",
+      footerLocation: SIGNATURE_LOCATION,
       footerDate: todayGerman(),
     },
-    floors: FLOORS,
+    floors: DEFAULT_FLOOR_NAMES.map((name, index) => ({ id: `floor-${index}`, name })),
     rooms: [],
   };
 }
@@ -71,15 +78,21 @@ function Index() {
   const [project, setProject] = useState<ProjectState>(emptyProject);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [prefaceOpen, setPrefaceOpen] = useState(false);
+  const [prefaceDraft, setPrefaceDraft] = useState("");
+  const [showPreview, setShowPreview] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       try {
-        setProject(JSON.parse(stored) as ProjectState);
+        const parsed = JSON.parse(stored) as ProjectState;
+        parsed.info.footerLocation = SIGNATURE_LOCATION;
+        parsed.info.footerDate = todayGerman();
+        setProject(parsed);
       } catch {
-        /* ignoriert – beschädigter Speicherstand */
+        /* beschädigter Speicherstand wird ignoriert */
       }
     }
     setLoaded(true);
@@ -146,6 +159,31 @@ function Index() {
     }));
   }
 
+  function addFloor() {
+    setProject((prev) => ({
+      ...prev,
+      floors: [
+        ...prev.floors,
+        { id: `floor-${Date.now()}`, name: `Geschoss ${prev.floors.length + 1}` },
+      ],
+    }));
+  }
+
+  function removeFloor(id: string) {
+    setProject((prev) => {
+      if (prev.floors.length <= 1) return prev;
+      const remaining = prev.floors.filter((floor) => floor.id !== id);
+      const fallback = remaining[0]!.id;
+      return {
+        ...prev,
+        floors: remaining,
+        rooms: prev.rooms.map((room) =>
+          room.floorId === id ? { ...room, floorId: fallback } : room,
+        ),
+      };
+    });
+  }
+
   function applyFromHere(index: number, floorId: string) {
     setProject((prev) => ({
       ...prev,
@@ -160,13 +198,16 @@ function Index() {
     toast.success("Projekt zurückgesetzt.");
   }
 
+  const prefaceIsDefault =
+    info.prefaceText === PREFACE_ON_SITE || info.prefaceText === PREFACE_FROM_PLANS;
+
   const selectClass =
     "h-9 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
   return (
     <div className="min-h-screen bg-background">
       <header className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] items-center gap-4 px-6 py-3">
+        <div className="mx-auto flex max-w-[1800px] items-center gap-4 px-6 py-3">
           <img src={logoIcon.url} alt="" className="h-9 w-auto" />
           <div className="mr-auto">
             <h1 className="text-base font-semibold leading-tight">{COMPANY_NAME}</h1>
@@ -180,6 +221,9 @@ function Index() {
               </div>
               <Button variant="ghost" onClick={resetAll}>
                 Neu starten
+              </Button>
+              <Button variant="outline" onClick={() => setShowPreview((value) => !value)}>
+                {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
               </Button>
               <Button onClick={() => window.print()}>PDF erstellen</Button>
             </>
@@ -208,11 +252,7 @@ function Index() {
             <p className="text-sm text-muted-foreground">
               Excel-Datei hierher ziehen oder auswählen
             </p>
-            <Button
-              className="mt-5"
-              disabled={busy}
-              onClick={() => fileRef.current?.click()}
-            >
+            <Button className="mt-5" disabled={busy} onClick={() => fileRef.current?.click()}>
               {busy ? "Wird gelesen …" : "Excel-Datei auswählen"}
             </Button>
             <input
@@ -229,108 +269,136 @@ function Index() {
           </div>
         </main>
       ) : (
-        <main className="mx-auto grid max-w-[1600px] gap-8 px-6 py-8 xl:grid-cols-[minmax(0,1fr)_auto]">
-          <section className="no-print space-y-8">
-            <div className="rounded-lg border border-border bg-card p-6">
-              <h2 className="text-lg font-semibold">Objektangaben</h2>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <div>
-                  <Label htmlFor="objectName">Bezeichnung</Label>
-                  <Input
-                    id="objectName"
-                    value={info.objectName}
-                    placeholder="Reihenhaus"
-                    onChange={(event) => setInfo("objectName", event.target.value)}
-                  />
+        <main
+          className={`app-main mx-auto grid max-w-[1800px] gap-6 px-6 py-6 ${
+            showPreview ? "xl:grid-cols-[minmax(0,1fr)_26rem]" : "grid-cols-1"
+          }`}
+        >
+          <section className="no-print min-w-0 space-y-5">
+            <div className="grid gap-5 lg:grid-cols-3">
+              <div className="rounded-lg border border-border bg-card p-5 lg:col-span-2">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  Objektangaben
+                </h2>
+                <div className="mt-3 grid gap-3 md:grid-cols-3">
+                  <div>
+                    <Label htmlFor="objectName">Bezeichnung</Label>
+                    <Input
+                      id="objectName"
+                      value={info.objectName}
+                      placeholder="Reihenhaus"
+                      onChange={(event) => setInfo("objectName", event.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="address">Adresse</Label>
+                    <Input
+                      id="address"
+                      value={info.address}
+                      placeholder="Josef-Uebele-Straße 45, 86807 Buchloe"
+                      onChange={(event) => setInfo("address", event.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="footerDate">Datum</Label>
+                    <Input
+                      id="footerDate"
+                      value={info.footerDate}
+                      onChange={(event) => setInfo("footerDate", event.target.value)}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label htmlFor="address">Adresse</Label>
-                  <Input
-                    id="address"
-                    value={info.address}
-                    placeholder="Josef-Uebele-Straße 45, 86807 Buchloe"
-                    onChange={(event) => setInfo("address", event.target.value)}
-                  />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Unterschriftsort: {SIGNATURE_LOCATION}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-border bg-card p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  Vorbemerkungen
+                </h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant={
+                      info.prefaceVariant === "onSite" && prefaceIsDefault ? "default" : "outline"
+                    }
+                    onClick={() => {
+                      setInfo("prefaceVariant", "onSite");
+                      setInfo("prefaceText", PREFACE_ON_SITE);
+                    }}
+                  >
+                    Vor-Ort-Aufmaß
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={
+                      info.prefaceVariant === "fromPlans" && prefaceIsDefault
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => {
+                      setInfo("prefaceVariant", "fromPlans");
+                      setInfo("prefaceText", PREFACE_FROM_PLANS);
+                    }}
+                  >
+                    Nach Planunterlagen
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setPrefaceDraft(info.prefaceText);
+                      setPrefaceOpen(true);
+                    }}
+                  >
+                    Text bearbeiten
+                  </Button>
                 </div>
-                <div>
-                  <Label htmlFor="footerLocation">Ort (Unterschrift)</Label>
-                  <Input
-                    id="footerLocation"
-                    value={info.footerLocation}
-                    onChange={(event) => setInfo("footerLocation", event.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="footerDate">Datum</Label>
-                  <Input
-                    id="footerDate"
-                    value={info.footerDate}
-                    onChange={(event) => setInfo("footerDate", event.target.value)}
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Label htmlFor="objectDescription">Objektbeschreibung (optional)</Label>
-                  <Textarea
-                    id="objectDescription"
-                    rows={2}
-                    value={info.objectDescription}
-                    onChange={(event) => setInfo("objectDescription", event.target.value)}
-                  />
-                </div>
+                {!prefaceIsDefault ? (
+                  <p className="mt-2 text-xs text-muted-foreground">Text individuell angepasst.</p>
+                ) : null}
               </div>
             </div>
 
-            <div className="rounded-lg border border-border bg-card p-6">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="mr-auto text-lg font-semibold">Vorbemerkungen</h2>
-                <Button
-                  variant={info.prefaceVariant === "onSite" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => {
-                    setInfo("prefaceVariant", "onSite");
-                    setInfo("prefaceText", PREFACE_ON_SITE);
-                  }}
-                >
-                  Vor-Ort-Aufmaß
-                </Button>
-                <Button
-                  variant={info.prefaceVariant === "fromPlans" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => {
-                    setInfo("prefaceVariant", "fromPlans");
-                    setInfo("prefaceText", PREFACE_FROM_PLANS);
-                  }}
-                >
-                  Nach Planunterlagen
+            <div className="rounded-lg border border-border bg-card p-5">
+              <div className="flex items-center gap-3">
+                <h2 className="mr-auto text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  Geschosse ({floors.length})
+                </h2>
+                <Button size="sm" variant="outline" onClick={addFloor}>
+                  + Geschoss
                 </Button>
               </div>
-              <Textarea
-                className="mt-4 font-mono text-xs"
-                rows={12}
-                value={info.prefaceText}
-                onChange={(event) => setInfo("prefaceText", event.target.value)}
-              />
-            </div>
-
-            <div className="rounded-lg border border-border bg-card p-6">
-              <h2 className="text-lg font-semibold">Geschosse</h2>
-              <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <div className="mt-3 grid gap-2 md:grid-cols-3 xl:grid-cols-4">
                 {floors.map((floor) => (
-                  <Input
-                    key={floor.id}
-                    value={floor.name}
-                    onChange={(event) => setFloorName(floor.id, event.target.value)}
-                  />
+                  <div key={floor.id} className="flex items-center gap-1">
+                    <Input
+                      value={floor.name}
+                      onChange={(event) => setFloorName(floor.id, event.target.value)}
+                    />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`${floor.name} entfernen`}
+                      disabled={floors.length <= 1}
+                      onClick={() => removeFloor(floor.id)}
+                    >
+                      −
+                    </Button>
+                  </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-lg border border-border bg-card p-6">
-              <h2 className="text-lg font-semibold">Räume ({rooms.length})</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+            <div className="rounded-lg border border-border bg-card p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Räume ({rooms.length})
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
                 „Ab hier“ ordnet alle folgenden Räume demselben Geschoss zu.
               </p>
-              <div className="mt-4 overflow-x-auto">
+              <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[820px] text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
@@ -346,18 +414,18 @@ function Index() {
                   <tbody>
                     {rooms.map((room, index) => (
                       <tr key={room.id} className="border-b border-border/60 align-middle">
-                        <td className="py-2 pr-2 text-muted-foreground">{room.number}</td>
-                        <td className="py-2 pr-2">
+                        <td className="py-1.5 pr-2 text-muted-foreground">{room.number}</td>
+                        <td className="py-1.5 pr-2">
                           <Input
                             className="h-9"
                             value={room.name}
                             onChange={(event) => updateRoom(room.id, { name: event.target.value })}
                           />
                         </td>
-                        <td className="py-2 pr-2 text-right whitespace-nowrap">
+                        <td className="whitespace-nowrap py-1.5 pr-2 text-right">
                           {formatArea(room.rawArea)}
                         </td>
-                        <td className="py-2 pr-2">
+                        <td className="py-1.5 pr-2">
                           <select
                             className={selectClass}
                             value={room.floorId}
@@ -372,7 +440,7 @@ function Index() {
                             ))}
                           </select>
                         </td>
-                        <td className="py-2 pr-2">
+                        <td className="py-1.5 pr-2">
                           <select
                             className={selectClass}
                             value={room.areaKind}
@@ -385,7 +453,7 @@ function Index() {
                             <option value="none">keine</option>
                           </select>
                         </td>
-                        <td className="py-2 pr-2">
+                        <td className="py-1.5 pr-2">
                           <select
                             className={selectClass}
                             value={room.factor}
@@ -399,7 +467,7 @@ function Index() {
                             <option value="0 %">0 %</option>
                           </select>
                         </td>
-                        <td className="py-2">
+                        <td className="py-1.5">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -416,13 +484,46 @@ function Index() {
             </div>
           </section>
 
-          <section className="print-area xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:overflow-y-auto">
-            <div className="doc-scale origin-top scale-[0.55] 2xl:scale-[0.68]">
+          <section
+            className={`print-area ${showPreview ? "" : "hidden xl:hidden"} xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:overflow-y-auto`}
+          >
+            <div className="doc-scale w-[21cm] origin-top-left scale-[0.47]">
               <DocumentPreview info={info} floors={floors} rooms={rooms} />
             </div>
           </section>
         </main>
       )}
+
+      <Dialog open={prefaceOpen} onOpenChange={setPrefaceOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Vorbemerkungen bearbeiten</DialogTitle>
+            <DialogDescription>
+              Änderungen gelten nur für dieses Projekt. Über die beiden Schaltflächen laden Sie
+              jederzeit den Standardtext zurück.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            className="min-h-[55vh] font-mono text-xs"
+            value={prefaceDraft}
+            onChange={(event) => setPrefaceDraft(event.target.value)}
+          />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setPrefaceOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button
+              onClick={() => {
+                setInfo("prefaceText", prefaceDraft);
+                setPrefaceOpen(false);
+                toast.success("Vorbemerkungen aktualisiert.");
+              }}
+            >
+              Übernehmen
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
