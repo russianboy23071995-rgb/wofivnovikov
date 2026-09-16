@@ -525,7 +525,9 @@ function Index() {
                 <table className="w-full min-w-[820px] text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+                      <th className="py-2 pr-2 pl-2 w-8" />
                       <th className="py-2 pr-2">Nr.</th>
+
                       <th className="py-2 pr-2">Bezeichnung</th>
                       <th className="py-2 pr-2 text-right">Fläche</th>
                       <th className="py-2 pr-2">Geschoss</th>
