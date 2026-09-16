@@ -555,7 +555,20 @@ function Index() {
                             isSelected ? "is-selected" : ""
                           } cursor-pointer border-b border-border/60 align-middle`}
                         >
-                          <td className="py-1 pl-2 pr-2 text-muted-foreground">{room.number}</td>
+                          <td className="py-1 pl-2 pr-2">
+                            <input
+                              type="checkbox"
+                              aria-label={`${room.name} markieren`}
+                              checked={isSelected}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleRowClick(index, event);
+                              }}
+                              onChange={() => undefined}
+                            />
+                          </td>
+                          <td className="py-1 pr-2 text-muted-foreground">{room.number}</td>
+
                           <td className="py-1 pr-2">
                             <Input
                               className="h-8"
