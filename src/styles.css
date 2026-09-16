@@ -142,3 +142,350 @@
     color: var(--color-foreground);
   }
 }
+
+/* ===== NOVIKOV | PLAN & MAß – Anwendungs-Design ===== */
+
+@theme inline {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Archivo", system-ui, sans-serif;
+}
+
+:root {
+  --background: oklch(0.977 0.004 95);
+  --foreground: oklch(0.21 0.01 75);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.01 75);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.01 75);
+  --primary: oklch(0.26 0.012 70);
+  --primary-foreground: oklch(0.985 0.004 95);
+  --secondary: oklch(0.945 0.006 95);
+  --secondary-foreground: oklch(0.26 0.012 70);
+  --muted: oklch(0.945 0.006 95);
+  --muted-foreground: oklch(0.52 0.01 80);
+  --accent: oklch(0.62 0.12 45);
+  --accent-foreground: oklch(0.99 0.004 95);
+  --border: oklch(0.9 0.006 90);
+  --input: oklch(0.9 0.006 90);
+  --ring: oklch(0.62 0.12 45);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ===== PDF-Dokument (Layout 1:1 nach Vorlage) ===== */
+
+.doc-root {
+  --doc-ink: #1a1a1a;
+  color: var(--doc-ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.doc-page {
+  position: relative;
+  width: 21cm;
+  height: 29.7cm;
+  padding: 1.6cm 1.4cm 1.55cm 1.4cm;
+  background: #fff;
+  font-size: 9pt;
+  line-height: 1.35;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+}
+
+.doc-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25cm;
+  border-bottom: 1px solid #c8c8c8;
+  padding-bottom: 0.2cm;
+  margin-bottom: 0.45cm;
+}
+
+.doc-header-logo {
+  height: 1.05cm;
+  width: auto;
+}
+
+.doc-company {
+  font-size: 11pt;
+}
+
+.doc-tagline {
+  font-size: 8pt;
+  color: #444;
+}
+
+.doc-footer {
+  position: absolute;
+  left: 1.4cm;
+  right: 1.4cm;
+  bottom: 0.7cm;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-top: 1px solid #e0e0e0;
+  padding-top: 0.12cm;
+  font-size: 8pt;
+  color: #333;
+}
+
+.doc-footer-left,
+.doc-footer-right {
+  width: 40%;
+}
+
+.doc-footer-right {
+  text-align: right;
+}
+
+.doc-footer-right img {
+  height: 0.7cm;
+  width: auto;
+  display: inline-block;
+}
+
+.doc-footer-page {
+  font-size: 13pt;
+  color: #666;
+  text-align: center;
+}
+
+.doc-title {
+  margin: 0.55cm 0 0.45cm;
+  font-size: 15pt;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.doc-h2 {
+  font-size: 10pt;
+  font-weight: 700;
+  margin: 0 0 0.25cm;
+}
+
+.doc-fields {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.55cm;
+}
+
+.doc-fields td {
+  padding: 0.1cm 0;
+  vertical-align: top;
+  font-size: 9pt;
+}
+
+.doc-field-label {
+  width: 3.4cm;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.doc-field-value {
+  padding-left: 1.4cm;
+}
+
+.doc-text-section {
+  margin-top: 0.35cm;
+}
+
+.doc-text-section h3 {
+  font-size: 9pt;
+  font-weight: 700;
+  margin: 0 0 0.2cm;
+}
+
+.doc-preface-title {
+  margin-top: 0.4cm;
+}
+
+.doc-preface p,
+.doc-text-section p {
+  margin: 0 0 0.3cm;
+}
+
+.doc-floor-heading {
+  font-size: 11pt;
+  font-weight: 700;
+  margin: 0.1cm 0 0.35cm;
+}
+
+.doc-summary-heading {
+  font-size: 12pt;
+  font-weight: 700;
+  margin: 0.15cm 0 0.4cm;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.5pt;
+}
+
+.doc-table th {
+  background-color: #ececec;
+  border: 1px solid #999;
+  padding: 4px 5px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 7.5pt;
+  vertical-align: bottom;
+}
+
+.doc-table td {
+  border: 1px solid #999;
+  padding: 4px 5px;
+  vertical-align: top;
+}
+
+.doc-table .col-room {
+  width: 5%;
+  text-align: center;
+}
+
+.doc-table .col-name {
+  width: 13%;
+}
+
+.doc-table .col-calc {
+  width: 40%;
+  line-height: 1.25;
+}
+
+.doc-table .col-factor {
+  width: 11%;
+  text-align: center;
+}
+
+.doc-table .col-area {
+  width: 14%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.doc-summary-table .col-sum-label {
+  width: 58%;
+}
+
+.doc-summary-table .col-area {
+  width: 21%;
+}
+
+.doc-table th.col-area {
+  text-align: right;
+}
+
+.doc-line,
+.calc-line,
+.calc-section {
+  display: block;
+  line-height: 1.2;
+}
+
+.calc-prefix {
+  display: inline-block;
+  width: 1.4em;
+}
+
+.calc-section {
+  font-weight: 600;
+  margin-top: 0.2cm;
+}
+
+.doc-sum-row td {
+  font-weight: 700;
+  font-size: 9pt;
+}
+
+.doc-subheading {
+  font-size: 9pt;
+}
+
+.doc-indent {
+  padding-left: 0.5cm !important;
+}
+
+.doc-cell-muted {
+  background-color: #d8d8d8;
+  color: transparent;
+  border-color: #bbb;
+}
+
+.doc-signoff {
+  margin-top: 0.8cm;
+  font-size: 9pt;
+}
+
+.doc-signoff p {
+  margin: 0.15cm 0;
+}
+
+.doc-stamp {
+  height: 2.08cm;
+  width: auto;
+  display: block;
+  margin: 0.25cm 0 0.15cm;
+}
+
+/* Bildschirm-Vorschau skalieren */
+.doc-scale {
+  transform-origin: top center;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html, body {
+    background: #fff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-area {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+  }
+
+  .doc-scale {
+    transform: none !important;
+  }
+
+  .doc-root {
+    gap: 0;
+    display: block;
+  }
+
+  .doc-page {
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .doc-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
