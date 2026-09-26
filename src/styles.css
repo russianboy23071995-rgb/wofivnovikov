@@ -563,3 +563,37 @@
     page-break-after: auto;
   }
 }
+
+/* ===== Rechnung (Layout nach Vorlage) ===== */
+.inv-page { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-size: 9pt; padding: 1.2cm 1.6cm 1.4cm 1.6cm; }
+.inv-watermark { position: absolute; left: 50%; top: 36%; width: 8cm; transform: translateX(-50%); opacity: 0.06; pointer-events: none; }
+.inv-logo { position: absolute; right: 1.4cm; top: 0.6cm; width: 3.6cm; }
+.inv-top { display: flex; justify-content: space-between; margin-top: 1.9cm; }
+.inv-sender { font-size: 7pt; margin-bottom: 0.7cm; }
+.inv-recipient { font-size: 9.5pt; line-height: 1.5; }
+.inv-contact { width: 5.2cm; font-size: 9.5pt; line-height: 1.5; margin-top: 0.1cm; }
+.inv-bold { font-weight: 700; }
+.inv-gap { margin-top: 0.25cm; }
+.inv-subject-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 1cm; }
+.inv-subject { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; margin-bottom: 0.1cm; }
+.inv-meta { width: 5.2cm; border-collapse: collapse; font-size: 9pt; }
+.inv-meta td:first-child { font-weight: 700; }
+.inv-meta td:last-child { text-align: right; }
+.inv-intro { font-family: Arial, sans-serif; margin: 0.9cm 0 0.4cm; }
+.inv-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+.inv-table th { background: #ececec; text-align: left; padding: 7px 6px; font-weight: 700; border-top: 1px solid #ccc; border-bottom: 1px solid #ccc; }
+.inv-table td { padding: 6px; border-bottom: 1px solid #e3e3e3; }
+.inv-table .c-pos { width: 1.2cm; }
+.inv-table .c-qty { width: 1.8cm; }
+.inv-table .c-num { width: 2.6cm; text-align: right; white-space: nowrap; }
+.inv-text-row td { color: #999; }
+.inv-sum td { border-bottom: none; padding: 1px 6px; text-align: right; }
+.inv-sum.first td { padding-top: 3px; }
+.inv-sum.it td { font-style: italic; }
+.inv-total td { background: #ececec; font-weight: 700; text-align: right; padding: 7px 6px; border-top: 1px solid #ccc; border-bottom: 1px solid #ccc; }
+.inv-pay { font-family: Arial, sans-serif; margin-top: 0.9cm; }
+.inv-sign { margin-top: 0.7cm; }
+.inv-stamp { height: 2.4cm; width: auto; display: block; margin: 0.1cm 0; }
+.inv-footer { position: absolute; left: 1.6cm; right: 1.6cm; bottom: 0.8cm; display: flex; justify-content: space-between; font-size: 6.5pt; line-height: 1.45; }
+.inv-footer > div { width: 33%; }
+.inv-footer .r { text-align: right; }

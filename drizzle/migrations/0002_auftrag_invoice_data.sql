@@ -1,0 +1,1 @@
+ALTER TABLE public.auftraege ADD COLUMN IF NOT EXISTS invoice jsonb NOT NULL DEFAULT '{}'::jsonb;

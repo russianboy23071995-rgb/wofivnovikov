@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           data: Json
           id: string
+          invoice: Json
           invoice_assigned_at: string | null
           invoice_number: string | null
           living_area: number
@@ -38,6 +39,7 @@ export type Database = {
           created_at?: string
           data?: Json
           id?: string
+          invoice?: Json
           invoice_assigned_at?: string | null
           invoice_number?: string | null
           living_area?: number
@@ -55,6 +57,7 @@ export type Database = {
           created_at?: string
           data?: Json
           id?: string
+          invoice?: Json
           invoice_assigned_at?: string | null
           invoice_number?: string | null
           living_area?: number

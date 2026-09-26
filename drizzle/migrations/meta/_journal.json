@@ -15,6 +15,13 @@
       "when": 1790428309504,
       "tag": "0001_invoice_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790432904691,
+      "tag": "0002_auftrag_invoice_data",
+      "breakpoints": true
     }
   ]
 }

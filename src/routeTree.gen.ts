@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAuftraegeRouteImport } from './routes/_authenticated/auftraege'
 import { Route as AuthenticatedAuftragIdRouteImport } from './routes/_authenticated/auftrag.$id'
+import { Route as AuthenticatedRechnungIdRouteImport } from './routes/_authenticated/rechnung.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -39,18 +40,25 @@ const AuthenticatedAuftragIdRoute = AuthenticatedAuftragIdRouteImport.update({
   path: '/auftrag/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRechnungIdRoute = AuthenticatedRechnungIdRouteImport.update({
+  id: '/rechnung/$id',
+  path: '/rechnung/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/auftraege': typeof AuthenticatedAuftraegeRoute
   '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
+  '/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/auftraege': typeof AuthenticatedAuftraegeRoute
   '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
+  '/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -59,12 +67,13 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/auftraege': typeof AuthenticatedAuftraegeRoute
   '/_authenticated/auftrag/$id': typeof AuthenticatedAuftragIdRoute
+  '/_authenticated/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/auftraege' | '/auftrag/$id'
+  fullPaths: '/' | '/auth' | '/auftraege' | '/auftrag/$id' | '/rechnung/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/auftraege' | '/auftrag/$id'
+  to: '/' | '/auth' | '/auftraege' | '/auftrag/$id' | '/rechnung/$id'
   id:
     | '__root__'
     | '/'
@@ -72,6 +81,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/auftraege'
     | '/_authenticated/auftrag/$id'
+    | '/_authenticated/rechnung/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -117,17 +127,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuftragIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/rechnung/$id': {
+      id: '/_authenticated/rechnung/$id'
+      path: '/rechnung/$id'
+      fullPath: '/rechnung/$id'
+      preLoaderRoute: typeof AuthenticatedRechnungIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAuftraegeRoute: typeof AuthenticatedAuftraegeRoute
   AuthenticatedAuftragIdRoute: typeof AuthenticatedAuftragIdRoute
+  AuthenticatedRechnungIdRoute: typeof AuthenticatedRechnungIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAuftraegeRoute: AuthenticatedAuftraegeRoute,
   AuthenticatedAuftragIdRoute: AuthenticatedAuftragIdRoute,
+  AuthenticatedRechnungIdRoute: AuthenticatedRechnungIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

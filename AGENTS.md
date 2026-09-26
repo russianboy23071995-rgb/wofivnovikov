@@ -2,3 +2,4 @@
 - Orders stored in Cloud table `auftraege` (JSON `data` = ProjectState), accessed via browser client + RLS; why: single-user CRUD, no server logic needed.
 - Excel update merges rooms in src/lib/woflv/merge.ts: unchanged = same number + calc lines + area; why: keep manual declarations.
 - Invoice numbers RE-YY-NNNN assigned only by DB function assign_invoice_number (counter table invoice_counters, 2026 starts at 0016); trigger blocks client edits, invoiced orders undeletable; why: gapless numbering for tax office.
+- Invoice content stored in `auftraege.invoice` jsonb (src/lib/invoice/invoice.ts), edited at /rechnung/$id, printed via browser like the calculation; why: one row per order, no extra table.
