@@ -118,6 +118,27 @@ function Index() {
     if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
   }, [project, loaded]);
 
+  useEffect(() => {
+    try {
+      const ui = JSON.parse(localStorage.getItem(UI_KEY) ?? "null") as {
+        previewWidth?: number;
+        colWidths?: { bez?: number; art?: number };
+      };
+      if (ui?.previewWidth) setPreviewWidth(Math.min(760, Math.max(280, ui.previewWidth)));
+      if (ui?.colWidths)
+        setColWidths((prev) => ({
+          bez: Math.min(600, Math.max(90, ui.colWidths?.bez ?? prev.bez)),
+          art: Math.min(320, Math.max(70, ui.colWidths?.art ?? prev.art)),
+        }));
+    } catch {
+      /* beschädigter Speicherstand wird ignoriert */
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(UI_KEY, JSON.stringify({ previewWidth, colWidths }));
+  }, [previewWidth, colWidths]);
+
   const { info, floors, rooms } = project;
 
   const floorTint = useMemo(() => {
