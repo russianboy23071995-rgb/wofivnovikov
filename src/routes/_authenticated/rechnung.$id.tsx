@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ServiceCatalog, saveToCatalog } from "@/components/invoice/ServiceCatalog";
 import { InvoiceDocument } from "@/components/invoice/InvoiceDocument";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,7 @@ function InvoicePage() {
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState<string | null>(null);
   const [address, setAddress] = useState("");
+  const [catalogKey, setCatalogKey] = useState(0);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
   const loaded = useRef(false);
 
@@ -130,6 +132,8 @@ function InvoicePage() {
             </div>
           </div>
 
+          <ServiceCatalog key={catalogKey} onPick={(item) => set({ items: [...invoice.items, item] })} />
+
           <div className="rounded-md border bg-card p-4">
             <div className="mb-3 flex items-center gap-2">
               <h2 className="text-sm font-semibold">Leistungen</h2>
@@ -147,7 +151,7 @@ function InvoicePage() {
                 <tr>
                   <th className="w-20 pb-1">Menge</th><th className="w-20 pb-1">Einheit</th>
                   <th className="pb-1">Bezeichnung</th><th className="w-32 pb-1">Einzelpreis €</th>
-                  <th className="w-28 pb-1 text-right">Gesamt</th><th className="w-24" />
+                  <th className="w-28 pb-1 text-right">Gesamt</th><th className="w-44" />
                 </tr>
               </thead>
               <tbody>
@@ -171,6 +175,8 @@ function InvoicePage() {
                     <td className="py-1 pr-2 text-right tabular-nums">
                       {it.kind === "position" ? eur(it.quantity * it.unitPrice) : ""}</td>
                     <td className="py-1 text-right whitespace-nowrap">
+                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" title="In Leistungskatalog speichern"
+                        onClick={async () => { if (await saveToCatalog(it)) setCatalogKey((k) => k + 1); }}>☆ In Katalog</Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => move(idx, -1)}>↑</Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => move(idx, 1)}>↓</Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive"
