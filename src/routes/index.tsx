@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { toast } from "sonner";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
@@ -50,6 +56,7 @@ export const Route = createFileRoute("/")({
 });
 
 const STORAGE_KEY = "woflv-project-v1";
+const UI_KEY = "woflv-ui-v1";
 const SIGNATURE_LOCATION = "Hamburg";
 
 function todayGerman() {
@@ -94,6 +101,8 @@ function Index() {
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [dropFloor, setDropFloor] = useState<string | null>(null);
+  const [previewWidth, setPreviewWidth] = useState(416);
+  const [colWidths, setColWidths] = useState({ bez: 230, art: 120 });
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -114,6 +123,27 @@ function Index() {
   useEffect(() => {
     if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
   }, [project, loaded]);
+
+  useEffect(() => {
+    try {
+      const ui = JSON.parse(localStorage.getItem(UI_KEY) ?? "null") as {
+        previewWidth?: number;
+        colWidths?: { bez?: number; art?: number };
+      };
+      if (ui?.previewWidth) setPreviewWidth(Math.min(760, Math.max(280, ui.previewWidth)));
+      if (ui?.colWidths)
+        setColWidths((prev) => ({
+          bez: Math.min(600, Math.max(90, ui.colWidths?.bez ?? prev.bez)),
+          art: Math.min(320, Math.max(70, ui.colWidths?.art ?? prev.art)),
+        }));
+    } catch {
+      /* beschädigter Speicherstand wird ignoriert */
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(UI_KEY, JSON.stringify({ previewWidth, colWidths }));
+  }, [previewWidth, colWidths]);
 
   const { info, floors, rooms } = project;
 
@@ -257,6 +287,43 @@ function Index() {
   const prefaceIsDefault =
     info.prefaceText === PREFACE_ON_SITE || info.prefaceText === PREFACE_FROM_PLANS;
 
+  const previewScale = Math.min(0.75, Math.max(0.2, (previewWidth - 36) / 794));
+
+  const startPreviewResize = (event: ReactPointerEvent) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = previewWidth;
+    const onMove = (move: PointerEvent) => {
+      const next = Math.min(760, Math.max(280, startWidth + (startX - move.clientX)));
+      setPreviewWidth(next);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startColResize = (key: "bez" | "art") => (event: ReactPointerEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const start = colWidths[key];
+    const min = key === "bez" ? 90 : 70;
+    const max = key === "bez" ? 600 : 320;
+    const onMove = (move: PointerEvent) => {
+      const next = Math.min(max, Math.max(min, start + (move.clientX - startX)));
+      setColWidths((prev) => ({ ...prev, [key]: next }));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
   const selectClass =
     "h-8 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
@@ -327,8 +394,9 @@ function Index() {
       ) : (
         <main
           className={`app-main mx-auto grid max-w-[1800px] gap-4 px-6 py-4 ${
-            showPreview ? "xl:grid-cols-[minmax(0,1fr)_26rem]" : "grid-cols-1"
+            showPreview ? "xl:grid-cols-[minmax(0,1fr)_var(--preview-w)]" : "grid-cols-1"
           }`}
+          style={{ ["--preview-w" as string]: `${previewWidth}px` }}
         >
           <section className="no-print min-w-0 space-y-3">
             {/* Kopfzeile: Objektangaben + Vorbemerkungen als eine Zeile */}
@@ -532,16 +600,40 @@ function Index() {
               </p>
 
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[820px] text-sm">
+                <table className="w-full min-w-[780px] text-sm">
+                  <colgroup>
+                    <col className="w-8" />
+                    <col className="w-14" />
+                    <col style={{ width: colWidths.bez }} />
+                    <col className="w-24" />
+                    <col className="w-40" />
+                    <col style={{ width: colWidths.art }} />
+                    <col className="w-20" />
+                    <col />
+                  </colgroup>
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                       <th className="py-2 pr-2 pl-2 w-8" />
                       <th className="py-2 pr-2">Nr.</th>
 
-                      <th className="py-2 pr-2">Bezeichnung</th>
+                      <th className="relative py-2 pr-2">
+                        Bezeichnung
+                        <span
+                          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize"
+                          onPointerDown={startColResize("bez")}
+                          title="Spaltenbreite ziehen"
+                        />
+                      </th>
                       <th className="py-2 pr-2 text-right">Fläche</th>
                       <th className="py-2 pr-2">Geschoss</th>
-                      <th className="py-2 pr-2">Art</th>
+                      <th className="relative py-2 pr-2">
+                        Art
+                        <span
+                          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize"
+                          onPointerDown={startColResize("art")}
+                          title="Spaltenbreite ziehen"
+                        />
+                      </th>
                       <th className="py-2 pr-2">Faktor</th>
                       <th className="py-2 pr-2">Abzüge/Dachschrägen</th>
                     </tr>
@@ -686,9 +778,15 @@ function Index() {
           </section>
 
           <section
-            className={`print-area ${showPreview ? "" : "hidden xl:hidden"} xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:overflow-y-auto`}
+            className={`print-area relative ${showPreview ? "" : "hidden xl:hidden"} xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:overflow-y-auto`}
           >
-            <div className="doc-scale">
+            <div
+              className="no-print absolute top-0 left-0 z-10 hidden h-full w-2.5 cursor-col-resize xl:block"
+              style={{ transform: "translateX(-3px)" }}
+              onPointerDown={startPreviewResize}
+              title="Vorschau in der Breite ziehen"
+            />
+            <div className="doc-scale" style={{ transform: `scale(${previewScale})` }}>
               <DocumentPreview info={info} floors={floors} rooms={rooms} />
             </div>
           </section>
