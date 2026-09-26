@@ -17,39 +17,72 @@ export type Database = {
       auftraege: {
         Row: {
           address: string
+          closed_at: string | null
           created_at: string
           data: Json
           id: string
+          invoice_assigned_at: string | null
+          invoice_number: string | null
           living_area: number
           object_name: string
+          order_type: string
           room_count: number
+          status: string
           updated_at: string
           usable_area: number
           user_id: string
         }
         Insert: {
           address?: string
+          closed_at?: string | null
           created_at?: string
           data?: Json
           id?: string
+          invoice_assigned_at?: string | null
+          invoice_number?: string | null
           living_area?: number
           object_name?: string
+          order_type?: string
           room_count?: number
+          status?: string
           updated_at?: string
           usable_area?: number
           user_id?: string
         }
         Update: {
           address?: string
+          closed_at?: string | null
           created_at?: string
           data?: Json
           id?: string
+          invoice_assigned_at?: string | null
+          invoice_number?: string | null
           living_area?: number
           object_name?: string
+          order_type?: string
           room_count?: number
+          status?: string
           updated_at?: string
           usable_area?: number
           user_id?: string
+        }
+        Relationships: []
+      }
+      invoice_counters: {
+        Row: {
+          last_number: number
+          user_id: string
+          year: number
+        }
+        Insert: {
+          last_number?: number
+          user_id: string
+          year: number
+        }
+        Update: {
+          last_number?: number
+          user_id?: string
+          year?: number
         }
         Relationships: []
       }
@@ -58,7 +91,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      assign_invoice_number: { Args: { _auftrag_id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
