@@ -53,14 +53,20 @@ function Dashboard() {
 
   async function create() {
     const { data, error } = await supabase.from("auftraege").insert({}).select("id").single();
-    if (error || !data) return toast.error("Auftrag konnte nicht angelegt werden.");
+    if (error || !data) {
+      toast.error("Auftrag konnte nicht angelegt werden.");
+      return;
+    }
     navigate({ to: "/auftrag/$id", params: { id: data.id } });
   }
 
   async function remove(row: Row) {
     if (!confirm(`Auftrag „${row.address || "ohne Adresse"}" wirklich löschen?`)) return;
     const { error } = await supabase.from("auftraege").delete().eq("id", row.id);
-    if (error) return toast.error("Löschen fehlgeschlagen.");
+    if (error) {
+      toast.error("Löschen fehlgeschlagen.");
+      return;
+    }
     setRows((prev) => prev?.filter((r) => r.id !== row.id) ?? null);
   }
 
