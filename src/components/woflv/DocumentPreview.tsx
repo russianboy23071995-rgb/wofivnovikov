@@ -10,7 +10,13 @@ import {
   FOOTER_WEBSITE,
   PREFACE_TITLE,
 } from "@/lib/woflv/defaults";
-import { formatArea, nameLines, toCalcLines, toPrefaceBlocks } from "@/lib/woflv/format";
+import {
+  deductionFactorFor,
+  formatArea,
+  nameLines,
+  toCalcLines,
+  toPrefaceBlocks,
+} from "@/lib/woflv/format";
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
 
 interface Props {
@@ -165,17 +171,20 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                           </span>
                         ),
                       )}
-                      {room.calculationLines.some((line) => line.trim().startsWith("Abzüge")) ? (
-                        <span className="calc-line">
-                          <span className="calc-prefix" />
+                    </td>
+                    <td className="col-factor">
+                      {toCalcLines(room.calculationLines).map((line, index) => (
+                        <span key={index} className={line.section ? "calc-section" : "calc-line"}>
                           <span>
-                            Anrechnungsfaktor Abzüge/Dachschrägen:{" "}
-                            {(room.deductionFactor ?? "100 %").replace(" ", "")}
+                            {index === 0
+                              ? room.factor.replace(" ", "")
+                              : line.deduction && !line.section
+                                ? deductionFactorFor(room.deductionFactors, line.sourceIndex).replace(" ", "")
+                                : "\u00a0"}
                           </span>
                         </span>
-                      ) : null}
+                      ))}
                     </td>
-                    <td className="col-factor">{room.factor.replace(" ", "")}</td>
                     <td
                       className={`col-area${room.areaKind === "usable" ? "" : " doc-cell-muted"}`}
                     >
