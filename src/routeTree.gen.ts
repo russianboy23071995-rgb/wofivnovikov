@@ -9,50 +9,50 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedAuftragIdRouteImport } from './routes/_authenticated/auftrag.$id'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedAuftragIdRoute = AuthenticatedAuftragIdRouteImport.update({
+  id: '/_authenticated/auftrag/$id',
+  path: '/auftrag/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authenticated/auftrag/$id': typeof AuthenticatedAuftragIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/auftrag/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/auftrag/$id'
+  id: '__root__' | '/_authenticated/auftrag/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthenticatedAuftragIdRoute: typeof AuthenticatedAuftragIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/_authenticated/auftrag/$id': {
+      id: '/_authenticated/auftrag/$id'
+      path: '/auftrag/$id'
+      fullPath: '/auftrag/$id'
+      preLoaderRoute: typeof AuthenticatedAuftragIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthenticatedAuftragIdRoute: AuthenticatedAuftragIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

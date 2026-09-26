@@ -33,7 +33,7 @@ import { deductionFactorFor, formatArea, toCalcLines } from "@/lib/woflv/format"
 import { parseWoflvWorkbook } from "@/lib/woflv/parse";
 import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/auftrag/$id")({
   head: () => ({
     meta: [
       { title: "Wohnflächenberechnung nach WoFlV – Excel zu PDF" },
