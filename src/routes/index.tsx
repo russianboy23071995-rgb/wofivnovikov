@@ -130,7 +130,7 @@ function Index() {
         previewWidth?: number;
         colWidths?: { bez?: number; art?: number };
       };
-      if (ui?.previewWidth) setPreviewWidth(Math.min(760, Math.max(280, ui.previewWidth)));
+      if (ui?.previewWidth) setPreviewWidth(Math.min(1100, Math.max(280, ui.previewWidth)));
       if (ui?.colWidths)
         setColWidths((prev) => ({
           bez: Math.min(600, Math.max(90, ui.colWidths?.bez ?? prev.bez)),
@@ -325,14 +325,14 @@ function Index() {
   const prefaceIsDefault =
     info.prefaceText === PREFACE_ON_SITE || info.prefaceText === PREFACE_FROM_PLANS;
 
-  const previewScale = Math.min(0.75, Math.max(0.2, (previewWidth - 36) / 794));
+  const previewScale = Math.min(1, Math.max(0.2, (previewWidth - 36) / 794));
 
   const startPreviewResize = (event: ReactPointerEvent) => {
     event.preventDefault();
     const startX = event.clientX;
     const startWidth = previewWidth;
     const onMove = (move: PointerEvent) => {
-      const next = Math.min(760, Math.max(280, startWidth + (startX - move.clientX)));
+      const next = Math.min(1100, Math.max(280, startWidth + (startX - move.clientX)));
       setPreviewWidth(next);
     };
     const onUp = () => {
