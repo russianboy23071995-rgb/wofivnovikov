@@ -600,16 +600,40 @@ function Index() {
               </p>
 
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[820px] text-sm">
+                <table className="w-full min-w-[780px] text-sm">
+                  <colgroup>
+                    <col className="w-8" />
+                    <col className="w-14" />
+                    <col style={{ width: colWidths.bez }} />
+                    <col className="w-24" />
+                    <col className="w-40" />
+                    <col style={{ width: colWidths.art }} />
+                    <col className="w-20" />
+                    <col />
+                  </colgroup>
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                       <th className="py-2 pr-2 pl-2 w-8" />
                       <th className="py-2 pr-2">Nr.</th>
 
-                      <th className="py-2 pr-2">Bezeichnung</th>
+                      <th className="relative py-2 pr-2">
+                        Bezeichnung
+                        <span
+                          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize"
+                          onPointerDown={startColResize("bez")}
+                          title="Spaltenbreite ziehen"
+                        />
+                      </th>
                       <th className="py-2 pr-2 text-right">Fläche</th>
                       <th className="py-2 pr-2">Geschoss</th>
-                      <th className="py-2 pr-2">Art</th>
+                      <th className="relative py-2 pr-2">
+                        Art
+                        <span
+                          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize"
+                          onPointerDown={startColResize("art")}
+                          title="Spaltenbreite ziehen"
+                        />
+                      </th>
                       <th className="py-2 pr-2">Faktor</th>
                       <th className="py-2 pr-2">Abzüge/Dachschrägen</th>
                     </tr>
