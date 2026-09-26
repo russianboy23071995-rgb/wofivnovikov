@@ -92,7 +92,7 @@ function InvoicePage() {
     <div className="min-h-screen bg-background">
       <header className="no-print sticky top-0 z-20 border-b bg-card">
         <div className="mx-auto flex max-w-[2560px] items-center gap-3 px-4 py-2">
-          <Button asChild variant="ghost" size="sm"><Link to="/auftraege">⌂ Aufträge</Link></Button>
+          <Button asChild variant="ghost" size="sm"><Link to="/dashboard">⌂ Dashboard</Link></Button>
           <Button asChild variant="ghost" size="sm"><Link to="/auftrag/$id" params={{ id }}>← Berechnung</Link></Button>
           <div className="font-display text-sm font-semibold">Rechnung {numLabel}</div>
           <div className="truncate text-xs text-muted-foreground">{address}</div>

@@ -33,10 +33,10 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/auftraege" });
+      if (data.session) navigate({ to: "/dashboard" });
     });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) navigate({ to: "/auftraege" });
+      if (event === "SIGNED_IN" && session) navigate({ to: "/dashboard" });
     });
     return () => data.subscription.unsubscribe();
   }, [navigate]);
