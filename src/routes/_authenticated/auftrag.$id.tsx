@@ -438,7 +438,7 @@ function Index() {
       <header className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-[2560px] items-center gap-4 px-6 py-3">
           <Button asChild variant="outline" size="sm">
-            <Link to="/auftraege">⌂ Aufträge</Link>
+            <Link to="/dashboard">⌂ Dashboard</Link>
           </Button>
           <img src={logoIcon.url} alt="" className="h-9 w-auto" />
           <div className="mr-auto">

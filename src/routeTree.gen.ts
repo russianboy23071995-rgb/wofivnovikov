@@ -12,7 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAnschreibenRouteImport } from './routes/_authenticated/anschreiben'
 import { Route as AuthenticatedAuftraegeRouteImport } from './routes/_authenticated/auftraege'
+import { Route as AuthenticatedBerechnungenRouteImport } from './routes/_authenticated/berechnungen'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedEinstellungenRouteImport } from './routes/_authenticated/einstellungen'
+import { Route as AuthenticatedLeistungskatalogRouteImport } from './routes/_authenticated/leistungskatalog'
+import { Route as AuthenticatedRechnungenRouteImport } from './routes/_authenticated/rechnungen'
+import { Route as AuthenticatedUnterlagenRouteImport } from './routes/_authenticated/unterlagen'
 import { Route as AuthenticatedAuftragIdRouteImport } from './routes/_authenticated/auftrag.$id'
 import { Route as AuthenticatedRechnungIdRouteImport } from './routes/_authenticated/rechnung.$id'
 
@@ -30,9 +37,48 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAnschreibenRoute =
+  AuthenticatedAnschreibenRouteImport.update({
+    id: '/anschreiben',
+    path: '/anschreiben',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAuftraegeRoute = AuthenticatedAuftraegeRouteImport.update({
   id: '/auftraege',
   path: '/auftraege',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBerechnungenRoute =
+  AuthenticatedBerechnungenRouteImport.update({
+    id: '/berechnungen',
+    path: '/berechnungen',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEinstellungenRoute =
+  AuthenticatedEinstellungenRouteImport.update({
+    id: '/einstellungen',
+    path: '/einstellungen',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLeistungskatalogRoute =
+  AuthenticatedLeistungskatalogRouteImport.update({
+    id: '/leistungskatalog',
+    path: '/leistungskatalog',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedRechnungenRoute = AuthenticatedRechnungenRouteImport.update({
+  id: '/rechnungen',
+  path: '/rechnungen',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedUnterlagenRoute = AuthenticatedUnterlagenRouteImport.update({
+  id: '/unterlagen',
+  path: '/unterlagen',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAuftragIdRoute = AuthenticatedAuftragIdRouteImport.update({
@@ -49,14 +95,28 @@ const AuthenticatedRechnungIdRoute = AuthenticatedRechnungIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/anschreiben': typeof AuthenticatedAnschreibenRoute
   '/auftraege': typeof AuthenticatedAuftraegeRoute
+  '/berechnungen': typeof AuthenticatedBerechnungenRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
+  '/rechnungen': typeof AuthenticatedRechnungenRoute
+  '/unterlagen': typeof AuthenticatedUnterlagenRoute
   '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
   '/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/anschreiben': typeof AuthenticatedAnschreibenRoute
   '/auftraege': typeof AuthenticatedAuftraegeRoute
+  '/berechnungen': typeof AuthenticatedBerechnungenRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
+  '/rechnungen': typeof AuthenticatedRechnungenRoute
+  '/unterlagen': typeof AuthenticatedUnterlagenRoute
   '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
   '/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
@@ -65,21 +125,59 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/anschreiben': typeof AuthenticatedAnschreibenRoute
   '/_authenticated/auftraege': typeof AuthenticatedAuftraegeRoute
+  '/_authenticated/berechnungen': typeof AuthenticatedBerechnungenRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/_authenticated/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
+  '/_authenticated/rechnungen': typeof AuthenticatedRechnungenRoute
+  '/_authenticated/unterlagen': typeof AuthenticatedUnterlagenRoute
   '/_authenticated/auftrag/$id': typeof AuthenticatedAuftragIdRoute
   '/_authenticated/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/auftraege' | '/auftrag/$id' | '/rechnung/$id'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/anschreiben'
+    | '/auftraege'
+    | '/berechnungen'
+    | '/dashboard'
+    | '/einstellungen'
+    | '/leistungskatalog'
+    | '/rechnungen'
+    | '/unterlagen'
+    | '/auftrag/$id'
+    | '/rechnung/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/auftraege' | '/auftrag/$id' | '/rechnung/$id'
+  to:
+    | '/'
+    | '/auth'
+    | '/anschreiben'
+    | '/auftraege'
+    | '/berechnungen'
+    | '/dashboard'
+    | '/einstellungen'
+    | '/leistungskatalog'
+    | '/rechnungen'
+    | '/unterlagen'
+    | '/auftrag/$id'
+    | '/rechnung/$id'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/anschreiben'
     | '/_authenticated/auftraege'
+    | '/_authenticated/berechnungen'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/einstellungen'
+    | '/_authenticated/leistungskatalog'
+    | '/_authenticated/rechnungen'
+    | '/_authenticated/unterlagen'
     | '/_authenticated/auftrag/$id'
     | '/_authenticated/rechnung/$id'
   fileRoutesById: FileRoutesById
@@ -113,11 +211,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/anschreiben': {
+      id: '/_authenticated/anschreiben'
+      path: '/anschreiben'
+      fullPath: '/anschreiben'
+      preLoaderRoute: typeof AuthenticatedAnschreibenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/auftraege': {
       id: '/_authenticated/auftraege'
       path: '/auftraege'
       fullPath: '/auftraege'
       preLoaderRoute: typeof AuthenticatedAuftraegeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/berechnungen': {
+      id: '/_authenticated/berechnungen'
+      path: '/berechnungen'
+      fullPath: '/berechnungen'
+      preLoaderRoute: typeof AuthenticatedBerechnungenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/einstellungen': {
+      id: '/_authenticated/einstellungen'
+      path: '/einstellungen'
+      fullPath: '/einstellungen'
+      preLoaderRoute: typeof AuthenticatedEinstellungenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/leistungskatalog': {
+      id: '/_authenticated/leistungskatalog'
+      path: '/leistungskatalog'
+      fullPath: '/leistungskatalog'
+      preLoaderRoute: typeof AuthenticatedLeistungskatalogRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/rechnungen': {
+      id: '/_authenticated/rechnungen'
+      path: '/rechnungen'
+      fullPath: '/rechnungen'
+      preLoaderRoute: typeof AuthenticatedRechnungenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/unterlagen': {
+      id: '/_authenticated/unterlagen'
+      path: '/unterlagen'
+      fullPath: '/unterlagen'
+      preLoaderRoute: typeof AuthenticatedUnterlagenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/auftrag/$id': {
@@ -138,13 +285,27 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAnschreibenRoute: typeof AuthenticatedAnschreibenRoute
   AuthenticatedAuftraegeRoute: typeof AuthenticatedAuftraegeRoute
+  AuthenticatedBerechnungenRoute: typeof AuthenticatedBerechnungenRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedEinstellungenRoute: typeof AuthenticatedEinstellungenRoute
+  AuthenticatedLeistungskatalogRoute: typeof AuthenticatedLeistungskatalogRoute
+  AuthenticatedRechnungenRoute: typeof AuthenticatedRechnungenRoute
+  AuthenticatedUnterlagenRoute: typeof AuthenticatedUnterlagenRoute
   AuthenticatedAuftragIdRoute: typeof AuthenticatedAuftragIdRoute
   AuthenticatedRechnungIdRoute: typeof AuthenticatedRechnungIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAnschreibenRoute: AuthenticatedAnschreibenRoute,
   AuthenticatedAuftraegeRoute: AuthenticatedAuftraegeRoute,
+  AuthenticatedBerechnungenRoute: AuthenticatedBerechnungenRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedEinstellungenRoute: AuthenticatedEinstellungenRoute,
+  AuthenticatedLeistungskatalogRoute: AuthenticatedLeistungskatalogRoute,
+  AuthenticatedRechnungenRoute: AuthenticatedRechnungenRoute,
+  AuthenticatedUnterlagenRoute: AuthenticatedUnterlagenRoute,
   AuthenticatedAuftragIdRoute: AuthenticatedAuftragIdRoute,
   AuthenticatedRechnungIdRoute: AuthenticatedRechnungIdRoute,
 }
