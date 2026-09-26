@@ -394,8 +394,9 @@ function Index() {
       ) : (
         <main
           className={`app-main mx-auto grid max-w-[1800px] gap-4 px-6 py-4 ${
-            showPreview ? "xl:grid-cols-[minmax(0,1fr)_26rem]" : "grid-cols-1"
+            showPreview ? "xl:grid-cols-[minmax(0,1fr)_var(--preview-w)]" : "grid-cols-1"
           }`}
+          style={{ ["--preview-w" as string]: `${previewWidth}px` }}
         >
           <section className="no-print min-w-0 space-y-3">
             {/* Kopfzeile: Objektangaben + Vorbemerkungen als eine Zeile */}
@@ -753,9 +754,15 @@ function Index() {
           </section>
 
           <section
-            className={`print-area ${showPreview ? "" : "hidden xl:hidden"} xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:overflow-y-auto`}
+            className={`print-area relative ${showPreview ? "" : "hidden xl:hidden"} xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:overflow-y-auto`}
           >
-            <div className="doc-scale">
+            <div
+              className="no-print absolute top-0 left-0 z-10 hidden h-full w-2.5 cursor-col-resize xl:block"
+              style={{ transform: "translateX(-3px)" }}
+              onPointerDown={startPreviewResize}
+              title="Vorschau in der Breite ziehen"
+            />
+            <div className="doc-scale" style={{ transform: `scale(${previewScale})` }}>
               <DocumentPreview info={info} floors={floors} rooms={rooms} />
             </div>
           </section>
