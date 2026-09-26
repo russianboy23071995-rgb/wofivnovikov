@@ -452,6 +452,7 @@ function Index() {
                     : "Wird geladen …"}
             </p>
           </div>
+          <OrderStatusBar orderId={orderId} />
           {rooms.length > 0 ? (
             <>
               <div className="hidden text-right text-xs text-muted-foreground md:block">
