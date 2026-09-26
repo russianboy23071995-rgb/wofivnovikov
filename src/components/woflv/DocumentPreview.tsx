@@ -173,6 +173,7 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                       )}
                     </td>
                     <td className="col-factor">
+                      {room.calculationLines.length === 0 ? room.factor.replace(" ", "") : null}
                       {toCalcLines(room.calculationLines).map((line, index) => (
                         <span key={index} className={line.section ? "calc-section" : "calc-line"}>
                           <span>
