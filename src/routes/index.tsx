@@ -95,6 +95,8 @@ function Index() {
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [dropFloor, setDropFloor] = useState<string | null>(null);
+  const [previewWidth, setPreviewWidth] = useState(416);
+  const [colWidths, setColWidths] = useState({ bez: 230, art: 120 });
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
