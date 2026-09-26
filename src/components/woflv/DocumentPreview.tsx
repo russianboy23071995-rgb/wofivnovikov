@@ -165,6 +165,15 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                           </span>
                         ),
                       )}
+                      {room.calculationLines.some((line) => line.trim().startsWith("Abzüge")) ? (
+                        <span className="calc-line">
+                          <span className="calc-prefix" />
+                          <span>
+                            Anrechnungsfaktor Abzüge/Dachschrägen:{" "}
+                            {(room.deductionFactor ?? "100 %").replace(" ", "")}
+                          </span>
+                        </span>
+                      ) : null}
                     </td>
                     <td className="col-factor">{room.factor.replace(" ", "")}</td>
                     <td
