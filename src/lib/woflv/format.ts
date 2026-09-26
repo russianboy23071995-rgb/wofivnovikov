@@ -8,9 +8,9 @@ export function formatNumber(value: number): string {
   return value.toFixed(2).replace(".", ",");
 }
 
-/** Rundet alle Dezimalzahlen innerhalb eines Rechenwegs auf zwei Stellen. */
+/** Zeigt jede Zahl im Rechenweg mit genau zwei Nachkommastellen an. */
 export function roundCalculationText(text: string): string {
-  return text.replace(/\d+,\d+/g, (match) => {
+  return text.replace(/(?<![\p{L}\d])\d+(?:,\d+)?(?![\p{L}\d])/gu, (match) => {
     const value = Number(match.replace(",", "."));
     return value.toFixed(2).replace(".", ",");
   });

@@ -42,6 +42,8 @@ export const Route = createFileRoute("/")({
         content:
           "Automatisierte Wohn- und Nutzflächenberechnung nach WoFlV: Excel importieren, prüfen, PDF im Corporate Design erzeugen.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,
@@ -151,7 +153,12 @@ function Index() {
         areaKind: "living",
         factor: "100 %",
       }));
-      setProject((prev) => ({ ...prev, rooms: imported }));
+      const address = file.name.replace(/\.xlsx?$/i, "").trim();
+      setProject((prev) => ({
+        ...prev,
+        info: { ...prev.info, address },
+        rooms: imported,
+      }));
       setSelected([]);
       toast.success(`${imported.length} Räume übernommen.`);
     } catch {
