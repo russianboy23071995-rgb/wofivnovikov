@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { OrderStatusBar } from "@/components/woflv/OrderStatusBar";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { mergeRooms, newRoom } from "@/lib/woflv/merge";
