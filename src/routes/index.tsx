@@ -50,6 +50,7 @@ export const Route = createFileRoute("/")({
 });
 
 const STORAGE_KEY = "woflv-project-v1";
+const UI_KEY = "woflv-ui-v1";
 const SIGNATURE_LOCATION = "Hamburg";
 
 function todayGerman() {
