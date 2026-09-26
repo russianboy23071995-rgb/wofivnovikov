@@ -8,6 +8,7 @@ import logoIcon from "@/assets/logo_icon.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { COMPANY_NAME, COMPANY_TAGLINE } from "@/lib/woflv/defaults";
 import { formatArea } from "@/lib/woflv/format";
+import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/auftraege")({
   head: () => ({
@@ -31,6 +32,11 @@ interface Row {
   living_area: number;
   usable_area: number;
   updated_at: string;
+  order_type: string;
+  status: string;
+  invoice_number: string | null;
+  invoice_assigned_at: string | null;
+  closed_at: string | null;
 }
 
 function Dashboard() {
@@ -41,7 +47,7 @@ function Dashboard() {
   async function load() {
     const { data, error } = await supabase
       .from("auftraege")
-      .select("id,address,object_name,room_count,living_area,usable_area,updated_at")
+      .select("id,address,object_name,room_count,living_area,usable_area,updated_at,order_type,status,invoice_number,invoice_assigned_at,closed_at")
       .order("updated_at", { ascending: false });
     if (error) toast.error("Aufträge konnten nicht geladen werden.");
     setRows((data as Row[]) ?? []);
@@ -51,11 +57,16 @@ function Dashboard() {
     void load();
   }, []);
 
-  async function create() {
+  async function create(authorized: boolean) {
     const { data, error } = await supabase.from("auftraege").insert({}).select("id").single();
     if (error || !data) {
       toast.error("Auftrag konnte nicht angelegt werden.");
       return;
+    }
+    if (authorized) {
+      const res = await supabase.rpc("assign_invoice_number", { _auftrag_id: data.id });
+      if (res.error) toast.error("Rechnungsnummer konnte nicht vergeben werden.");
+      else toast.success(`Rechnungsnummer ${res.data} vergeben.`);
     }
     navigate({ to: "/auftrag/$id", params: { id: data.id } });
   }
@@ -68,6 +79,27 @@ function Dashboard() {
       return;
     }
     setRows((prev) => prev?.filter((r) => r.id !== row.id) ?? null);
+  }
+
+  function exportRegister() {
+    const list = (rows ?? [])
+      .filter((r) => r.invoice_number)
+      .sort((a, b) => (a.invoice_number! < b.invoice_number! ? -1 : 1));
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["Rechnungsnummer", "Vergeben am", "Objektadresse", "Bezeichnung", "Status", "Abgeschlossen am"],
+      ...list.map((r) => [
+        r.invoice_number,
+        r.invoice_assigned_at ? new Date(r.invoice_assigned_at).toLocaleDateString("de-DE") : "",
+        r.address,
+        r.object_name,
+        r.status === "closed" ? "abgeschlossen" : "offen",
+        r.closed_at ? new Date(r.closed_at).toLocaleDateString("de-DE") : "",
+      ]),
+    ]);
+    sheet["!cols"] = [{ wch: 16 }, { wch: 12 }, { wch: 45 }, { wch: 25 }, { wch: 14 }, { wch: 16 }];
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "Rechnungsnummern");
+    XLSX.writeFile(book, `Rechnungsnummern_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
   async function signOut() {
@@ -110,18 +142,26 @@ function Dashboard() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <Button onClick={create}>+ Neuer Auftrag</Button>
+          <Button variant="outline" onClick={exportRegister}>
+            Rechnungsnummern (Excel)
+          </Button>
+          <Button variant="outline" onClick={() => create(false)}>
+            + Testauftrag
+          </Button>
+          <Button onClick={() => create(true)}>+ Autorisierter Auftrag</Button>
         </div>
 
         <div className="mt-6 overflow-hidden rounded-lg border border-border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
+                <th className="px-4 py-2">Rechnungs-Nr.</th>
                 <th className="px-4 py-2">Objektadresse</th>
                 <th className="px-4 py-2">Bezeichnung</th>
                 <th className="px-4 py-2 text-right">Räume</th>
                 <th className="px-4 py-2 text-right">Wohnfläche</th>
                 <th className="px-4 py-2 text-right">Nutzfläche</th>
+                <th className="px-4 py-2">Status</th>
                 <th className="px-4 py-2">Zuletzt bearbeitet</th>
                 <th className="px-4 py-2" />
               </tr>
@@ -129,6 +169,9 @@ function Dashboard() {
             <tbody>
               {filtered.map((row) => (
                 <tr key={row.id} className="border-t border-border hover:bg-muted/30">
+                  <td className="px-4 py-2 font-mono text-xs">
+                    {row.invoice_number ?? <span className="text-muted-foreground">Test</span>}
+                  </td>
                   <td className="px-4 py-2 font-medium">
                     <Link to="/auftrag/$id" params={{ id: row.id }} className="hover:underline">
                       {row.address || "Neuer Auftrag (ohne Adresse)"}
@@ -138,6 +181,9 @@ function Dashboard() {
                   <td className="px-4 py-2 text-right">{row.room_count}</td>
                   <td className="px-4 py-2 text-right">{formatArea(Number(row.living_area))}</td>
                   <td className="px-4 py-2 text-right">{formatArea(Number(row.usable_area))}</td>
+                  <td className="px-4 py-2 text-muted-foreground">
+                    {row.status === "closed" ? "abgeschlossen" : "offen"}
+                  </td>
                   <td className="px-4 py-2 text-muted-foreground">
                     {new Date(row.updated_at).toLocaleString("de-DE", {
                       dateStyle: "medium",
@@ -150,15 +196,17 @@ function Dashboard() {
                         Öffnen
                       </Link>
                     </Button>
-                    <Button size="sm" variant="ghost" className="ml-1 text-destructive" onClick={() => remove(row)}>
-                      Löschen
-                    </Button>
+                    {row.invoice_number ? null : (
+                      <Button size="sm" variant="ghost" className="ml-1 text-destructive" onClick={() => remove(row)}>
+                        Löschen
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}
               {rows && filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                  <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">
                     {rows.length === 0
                       ? "Noch keine Aufträge – legen Sie Ihren ersten Auftrag an."
                       : "Keine Treffer."}
