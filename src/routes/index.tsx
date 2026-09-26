@@ -548,6 +548,9 @@ function Index() {
                   <tbody>
                     {rooms.map((room, index) => {
                       const isSelected = selected.includes(room.id);
+                      const hasDeductions = room.calculationLines.some((line) =>
+                        line.trim().startsWith("Abzüge"),
+                      );
                       return (
                         <tr
                           key={room.id}
@@ -635,20 +638,24 @@ function Index() {
                             </select>
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
-                            <select
-                              className={selectClass}
-                              value={room.deductionFactor ?? "100 %"}
-                              onChange={(event) =>
-                                updateRoom(room.id, {
-                                  deductionFactor: event.target.value as Factor,
-                                })
-                              }
-                            >
-                              <option value="100 %">100 %</option>
-                              <option value="50 %">50 %</option>
-                              <option value="25 %">25 %</option>
-                              <option value="0 %">0 %</option>
-                            </select>
+                            {hasDeductions ? (
+                              <select
+                                className={selectClass}
+                                value={room.deductionFactor ?? "100 %"}
+                                onChange={(event) =>
+                                  updateRoom(room.id, {
+                                    deductionFactor: event.target.value as Factor,
+                                  })
+                                }
+                              >
+                                <option value="100 %">100 %</option>
+                                <option value="50 %">50 %</option>
+                                <option value="25 %">25 %</option>
+                                <option value="0 %">0 %</option>
+                              </select>
+                            ) : (
+                              <span className="block text-center text-muted-foreground/40">—</span>
+                            )}
                           </td>
                         </tr>
                       );
