@@ -368,7 +368,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background">
       <header className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1800px] items-center gap-4 px-6 py-3">
+        <div className="mx-auto flex max-w-[2560px] items-center gap-4 px-6 py-3">
           <img src={logoIcon.url} alt="" className="h-9 w-auto" />
           <div className="mr-auto">
             <h1 className="text-base font-semibold leading-tight">{COMPANY_NAME}</h1>
@@ -431,7 +431,7 @@ function Index() {
         </main>
       ) : (
         <main
-          className={`app-main mx-auto grid max-w-[1800px] gap-4 px-6 py-4 ${
+          className={`app-main mx-auto grid max-w-[2560px] gap-4 px-6 py-4 ${
             showPreview ? "xl:grid-cols-[minmax(0,1fr)_var(--preview-w)]" : "grid-cols-1"
           }`}
           style={{ ["--preview-w" as string]: `${previewWidth}px` }}
