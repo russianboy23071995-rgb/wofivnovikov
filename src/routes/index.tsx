@@ -362,6 +362,7 @@ function Index() {
     window.addEventListener("pointerup", onUp);
   };
 
+  const missingClass = "border-destructive ring-1 ring-destructive/40 text-destructive";
   const selectClass =
     "h-8 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
