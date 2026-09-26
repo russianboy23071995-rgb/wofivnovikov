@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { toast } from "sonner";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
@@ -280,6 +286,43 @@ function Index() {
 
   const prefaceIsDefault =
     info.prefaceText === PREFACE_ON_SITE || info.prefaceText === PREFACE_FROM_PLANS;
+
+  const previewScale = Math.min(0.75, Math.max(0.2, (previewWidth - 36) / 794));
+
+  const startPreviewResize = (event: ReactPointerEvent) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = previewWidth;
+    const onMove = (move: PointerEvent) => {
+      const next = Math.min(760, Math.max(280, startWidth + (startX - move.clientX)));
+      setPreviewWidth(next);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startColResize = (key: "bez" | "art") => (event: ReactPointerEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const start = colWidths[key];
+    const min = key === "bez" ? 90 : 70;
+    const max = key === "bez" ? 600 : 320;
+    const onMove = (move: PointerEvent) => {
+      const next = Math.min(max, Math.max(min, start + (move.clientX - startX)));
+      setColWidths((prev) => ({ ...prev, [key]: next }));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
 
   const selectClass =
     "h-8 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
