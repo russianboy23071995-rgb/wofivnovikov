@@ -78,7 +78,9 @@ function InvoicePage() {
     const items = [...invoice.items];
     const j = idx + dir;
     if (j < 0 || j >= items.length) return;
-    [items[idx], items[j]] = [items[j], items[idx]];
+    const tmp = items[idx]!;
+    items[idx] = items[j]!;
+    items[j] = tmp;
     set({ items });
   };
   const t = computeTotals(invoice);
