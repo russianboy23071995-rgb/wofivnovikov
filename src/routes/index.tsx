@@ -229,9 +229,10 @@ function Index() {
       const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
       const range = rooms.slice(from, to + 1).map((item) => item.id);
       setSelected((prev) => Array.from(new Set([...prev, ...range])));
+      setAnchor(index);
       return;
     }
-    if (toggle || event.metaKey || event.ctrlKey) {
+    if (event.metaKey || event.ctrlKey) {
       setSelected((prev) =>
         prev.includes(room.id) ? prev.filter((id) => id !== room.id) : [...prev, room.id],
       );
