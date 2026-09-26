@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      auftraege: {
+        Row: {
+          address: string
+          created_at: string
+          data: Json
+          id: string
+          living_area: number
+          object_name: string
+          room_count: number
+          updated_at: string
+          usable_area: number
+          user_id: string
+        }
+        Insert: {
+          address?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          living_area?: number
+          object_name?: string
+          room_count?: number
+          updated_at?: string
+          usable_area?: number
+          user_id?: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          living_area?: number
+          object_name?: string
+          room_count?: number
+          updated_at?: string
+          usable_area?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
