@@ -1,4 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { mergeRooms, newRoom } from "@/lib/woflv/merge";
 import {
   useEffect,
   useMemo,
@@ -90,8 +93,10 @@ const AREA_LABEL: Record<AreaKind, string> = {
 };
 
 function Index() {
+  const { id: orderId } = Route.useParams();
   const [project, setProject] = useState<ProjectState>(emptyProject);
   const [loaded, setLoaded] = useState(false);
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [busy, setBusy] = useState(false);
   const [prefaceOpen, setPrefaceOpen] = useState(false);
   const [prefaceDraft, setPrefaceDraft] = useState("");
@@ -104,25 +109,65 @@ function Index() {
   const [previewWidth, setPreviewWidth] = useState(416);
   const [colWidths, setColWidths] = useState({ bez: 230, art: 120 });
   const fileRef = useRef<HTMLInputElement>(null);
+  const updateRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored) as ProjectState;
-        parsed.info.footerLocation = SIGNATURE_LOCATION;
-        parsed.info.footerDate = todayGerman();
-        setProject(parsed);
-      } catch {
-        /* beschädigter Speicherstand wird ignoriert */
-      }
-    }
-    setLoaded(true);
-  }, []);
+    let cancelled = false;
+    setLoaded(false);
+    supabase
+      .from("auftraege")
+      .select("data")
+      .eq("id", orderId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error || !data) {
+          toast.error("Auftrag nicht gefunden.");
+          return;
+        }
+        const stored = data.data as unknown as Partial<ProjectState> | null;
+        const base = emptyProject();
+        const next: ProjectState =
+          stored && stored.info
+            ? {
+                info: { ...base.info, ...stored.info, footerLocation: SIGNATURE_LOCATION },
+                floors: stored.floors?.length ? stored.floors : base.floors,
+                rooms: stored.rooms ?? [],
+              }
+            : base;
+        setProject(next);
+        setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId]);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
-  }, [project, loaded]);
+    if (!loaded) return;
+    setSaveState("saving");
+    const timer = setTimeout(async () => {
+      const living = project.rooms
+        .filter((r) => r.areaKind === "living")
+        .reduce((s, r) => s + r.rawArea, 0);
+      const usable = project.rooms
+        .filter((r) => r.areaKind === "usable")
+        .reduce((s, r) => s + r.rawArea, 0);
+      const { error } = await supabase
+        .from("auftraege")
+        .update({
+          data: project as unknown as Json,
+          address: project.info.address,
+          object_name: project.info.objectName,
+          room_count: project.rooms.length,
+          living_area: living,
+          usable_area: usable,
+        })
+        .eq("id", orderId);
+      setSaveState(error ? "error" : "saved");
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [project, loaded, orderId]);
 
   useEffect(() => {
     try {
@@ -173,17 +218,9 @@ function Index() {
         toast.error("In dieser Datei wurden keine Räume gefunden.");
         return;
       }
-      const imported: RoomItem[] = parsed.map((room, index) => ({
-        id: `${room.number || "raum"}-${index}`,
-        number: room.number,
-        name: room.name,
-        rawArea: room.rawArea,
-        calculationLines: room.calculationLines,
-        floorId: floors[0]?.id ?? "floor-0",
-        areaKind: "living",
-        factor: "100 %",
-        deductionFactor: "100 %",
-      }));
+      const imported: RoomItem[] = parsed.map((room, index) =>
+        newRoom(room, index, floors[0]?.id ?? "floor-0"),
+      );
       const address = file.name.replace(/\.xlsx?$/i, "").trim();
       setProject((prev) => ({
         ...prev,
@@ -192,6 +229,36 @@ function Index() {
       }));
       setSelected([]);
       toast.success(`${imported.length} Räume übernommen.`);
+    } catch {
+      toast.error("Die Datei konnte nicht gelesen werden.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUpdateFile(file: File) {
+    setBusy(true);
+    try {
+      const parsed = await parseWoflvWorkbook(file);
+      if (parsed.length === 0) {
+        toast.error("In dieser Datei wurden keine Räume gefunden.");
+        return;
+      }
+      const result = mergeRooms(rooms, parsed, floors[0]?.id ?? "floor-0");
+      setProject((prev) => ({ ...prev, rooms: result.rooms }));
+      setSelected([...result.changed, ...result.added]);
+      toast.success("Excel aktualisiert.", {
+        duration: 12000,
+        description: [
+          `${result.kept.length} unverändert (Zuordnung behalten)`,
+          `${result.changed.length} geändert, ${result.added.length} neu – bitte neu zuordnen (markiert)`,
+          result.removed.length
+            ? `${result.removed.length} entfernt: ${result.removed.slice(0, 5).join(", ")}${result.removed.length > 5 ? " …" : ""}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      });
     } catch {
       toast.error("Die Datei konnte nicht gelesen werden.");
     } finally {
@@ -317,9 +384,10 @@ function Index() {
   }
 
   function resetAll() {
+    if (!confirm("Alle Räume und Angaben dieses Auftrags verwerfen?")) return;
     setProject(emptyProject());
     setSelected([]);
-    toast.success("Projekt zurückgesetzt.");
+    toast.success("Auftrag zurückgesetzt.");
   }
 
   const prefaceIsDefault =
@@ -369,10 +437,21 @@ function Index() {
     <div className="min-h-screen bg-background">
       <header className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-[2560px] items-center gap-4 px-6 py-3">
+          <Button asChild variant="outline" size="sm">
+            <Link to="/auftraege">⌂ Aufträge</Link>
+          </Button>
           <img src={logoIcon.url} alt="" className="h-9 w-auto" />
           <div className="mr-auto">
             <h1 className="text-base font-semibold leading-tight">{COMPANY_NAME}</h1>
-            <p className="text-xs text-muted-foreground">{COMPANY_TAGLINE}</p>
+            <p className="text-xs text-muted-foreground">
+              {saveState === "saving"
+                ? "Wird gespeichert …"
+                : saveState === "error"
+                  ? "Speichern fehlgeschlagen"
+                  : loaded
+                    ? "Gespeichert"
+                    : "Wird geladen …"}
+            </p>
           </div>
           {rooms.length > 0 ? (
             <>
@@ -383,6 +462,24 @@ function Index() {
               <Button variant="ghost" onClick={resetAll}>
                 Neu starten
               </Button>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => updateRef.current?.click()}
+              >
+                Excel aktualisieren
+              </Button>
+              <input
+                ref={updateRef}
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void handleUpdateFile(file);
+                  event.target.value = "";
+                }}
+              />
               <Button variant="outline" onClick={() => setShowPreview((value) => !value)}>
                 {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
               </Button>
