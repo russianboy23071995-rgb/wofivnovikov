@@ -367,6 +367,7 @@
 .doc-table .col-factor {
   width: 11%;
   text-align: center;
+  line-height: 1.25;
 }
 
 .doc-table .col-area {

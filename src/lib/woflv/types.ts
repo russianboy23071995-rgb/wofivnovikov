@@ -1,6 +1,6 @@
 export type AreaKind = "living" | "usable" | "none";
 
-export type Factor = "0 %" | "25 %" | "50 %" | "100 %";
+export type Factor = "0 %" | "25 %" | "50 %" | "75 %" | "100 %";
 
 export interface RoomItem {
   id: string;
@@ -13,6 +13,8 @@ export interface RoomItem {
   factor: Factor;
   /** Anrechnungsfaktor für Abzüge und Dachschrägen (manuell nachtragen). */
   deductionFactor: Factor;
+  /** Anrechnungsfaktor je Abzugszeile (Schlüssel = Index in calculationLines). */
+  deductionFactors?: Record<number, Factor>;
 }
 
 export interface FloorItem {

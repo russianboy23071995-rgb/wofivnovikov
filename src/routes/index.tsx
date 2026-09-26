@@ -23,7 +23,7 @@ import {
   PREFACE_FROM_PLANS,
   PREFACE_ON_SITE,
 } from "@/lib/woflv/defaults";
-import { formatArea } from "@/lib/woflv/format";
+import { deductionFactorFor, formatArea, toCalcLines } from "@/lib/woflv/format";
 import { parseWoflvWorkbook } from "@/lib/woflv/parse";
 import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 
@@ -639,20 +639,38 @@ function Index() {
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             {hasDeductions ? (
-                              <select
-                                className={selectClass}
-                                value={room.deductionFactor ?? "100 %"}
-                                onChange={(event) =>
-                                  updateRoom(room.id, {
-                                    deductionFactor: event.target.value as Factor,
-                                  })
-                                }
-                              >
-                                <option value="100 %">100 %</option>
-                                <option value="50 %">50 %</option>
-                                <option value="25 %">25 %</option>
-                                <option value="0 %">0 %</option>
-                              </select>
+                              <div className="flex flex-col gap-1">
+                                {toCalcLines(room.calculationLines)
+                                  .filter((line) => line.deduction && !line.section)
+                                  .map((line) => (
+                                    <div key={line.sourceIndex} className="flex items-center gap-2">
+                                      <span
+                                        className="max-w-[11rem] truncate text-xs text-muted-foreground"
+                                        title={line.body}
+                                      >
+                                        {line.prefix} {line.body}
+                                      </span>
+                                      <select
+                                        className={selectClass}
+                                        value={deductionFactorFor(room.deductionFactors, line.sourceIndex)}
+                                        onChange={(event) =>
+                                          updateRoom(room.id, {
+                                            deductionFactors: {
+                                              ...(room.deductionFactors ?? {}),
+                                              [line.sourceIndex]: event.target.value as Factor,
+                                            },
+                                          })
+                                        }
+                                      >
+                                        <option value="100 %">100 %</option>
+                                        <option value="75 %">75 %</option>
+                                        <option value="50 %">50 %</option>
+                                        <option value="25 %">25 %</option>
+                                        <option value="0 %">0 %</option>
+                                      </select>
+                                    </div>
+                                  ))}
+                              </div>
                             ) : (
                               <span className="block text-center text-muted-foreground/40">—</span>
                             )}

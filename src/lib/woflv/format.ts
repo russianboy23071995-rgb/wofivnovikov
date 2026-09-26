@@ -20,35 +20,42 @@ export interface CalcLine {
   prefix: string;
   body: string;
   section?: boolean;
+  /** Index der Ursprungszeile in calculationLines. */
+  sourceIndex: number;
+  /** Zeile gehört zum Abschnitt Abzüge/Dachschrägen. */
+  deduction?: boolean;
 }
 
 /** Wandelt gespeicherte Rechenweg-Zeilen in Anzeigezeilen (wie in der PDF-Vorlage). */
 export function toCalcLines(lines: string[]): CalcLine[] {
   const result: CalcLine[] = [];
   let lineInSection = 0;
+  let inDeductions = false;
 
-  for (const raw of lines) {
+  lines.forEach((raw, sourceIndex) => {
     const line = roundCalculationText(raw.trim());
-    if (!line) continue;
+    if (!line) return;
 
     if (line.startsWith("Abzüge")) {
-      result.push({ prefix: "", body: line, section: true });
+      result.push({ prefix: "", body: line, section: true, sourceIndex });
       lineInSection = 0;
-      continue;
+      inDeductions = true;
+      return;
     }
+    const deduction = inDeductions;
     if (line.startsWith("- ")) {
-      result.push({ prefix: "-", body: line.slice(2).trim() });
+      result.push({ prefix: "-", body: line.slice(2).trim(), sourceIndex, deduction });
       lineInSection += 1;
-      continue;
+      return;
     }
     if (line.startsWith("+ ")) {
-      result.push({ prefix: "+", body: line.slice(2).trim() });
+      result.push({ prefix: "+", body: line.slice(2).trim(), sourceIndex, deduction });
       lineInSection += 1;
-      continue;
+      return;
     }
-    result.push({ prefix: lineInSection === 0 ? "" : "+", body: line });
+    result.push({ prefix: lineInSection === 0 ? "" : "+", body: line, sourceIndex, deduction });
     lineInSection += 1;
-  }
+  });
 
   return result;
 }
@@ -84,4 +91,12 @@ export function toPrefaceBlocks(text: string): PrefaceBlock[] {
       }
       return { title: "", body: block };
     });
+}
+
+/** Anrechnungsfaktor einer Abzugszeile (Standard: 100 %). */
+export function deductionFactorFor(
+  factors: Record<number, string> | undefined,
+  sourceIndex: number,
+): string {
+  return factors?.[sourceIndex] ?? "100 %";
 }
