@@ -39,13 +39,13 @@ import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types
 export const Route = createFileRoute("/_authenticated/auftrag/$id")({
   head: () => ({
     meta: [
-      { title: "Wohnflächenberechnung nach WoFlV – Excel zu PDF" },
+      { title: "Auftrag bearbeiten – Wohnflächenberechnung WoFlV" },
       {
         name: "description",
         content:
           "Archicad-Excel hochladen, Geschosse und Flächenarten zuordnen und die fertige Wohn- und Nutzflächenberechnung nach WoFlV als PDF ausgeben.",
       },
-      { property: "og:title", content: "Wohnflächenberechnung nach WoFlV – Excel zu PDF" },
+      { property: "og:title", content: "Auftrag bearbeiten – Wohnflächenberechnung WoFlV" },
       {
         property: "og:description",
         content:
@@ -58,7 +58,6 @@ export const Route = createFileRoute("/_authenticated/auftrag/$id")({
   component: Index,
 });
 
-const STORAGE_KEY = "woflv-project-v1";
 const UI_KEY = "woflv-ui-v1";
 const SIGNATURE_LOCATION = "Hamburg";
 
