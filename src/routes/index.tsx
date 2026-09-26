@@ -199,10 +199,18 @@ function Index() {
     }
   }
 
+  function applyPatch(room: RoomItem, patch: Partial<RoomItem>): RoomItem {
+    const confirmed = { ...(room.confirmed ?? {}) };
+    if ("floorId" in patch) confirmed.floor = true;
+    if ("areaKind" in patch) confirmed.kind = true;
+    if ("factor" in patch) confirmed.factor = true;
+    return { ...room, ...patch, confirmed };
+  }
+
   function updateRoom(id: string, patch: Partial<RoomItem>) {
     setProject((prev) => ({
       ...prev,
-      rooms: prev.rooms.map((room) => (room.id === id ? { ...room, ...patch } : room)),
+      rooms: prev.rooms.map((room) => (room.id === id ? applyPatch(room, patch) : room)),
     }));
   }
 
@@ -213,8 +221,38 @@ function Index() {
     }
     setProject((prev) => ({
       ...prev,
-      rooms: prev.rooms.map((room) => (selected.includes(room.id) ? { ...room, ...patch } : room)),
+      rooms: prev.rooms.map((room) =>
+        selected.includes(room.id) ? applyPatch(room, patch) : room,
+      ),
     }));
+  }
+
+  function missingFields(room: RoomItem): string[] {
+    const missing: string[] = [];
+    if (!room.confirmed?.floor) missing.push("Geschoss");
+    if (!room.confirmed?.kind) missing.push("Art");
+    if (!room.confirmed?.factor) missing.push("Faktor");
+    const dedLines = toCalcLines(room.calculationLines).filter((l) => l.deduction && !l.section);
+    if (dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
+      missing.push("Abzüge/Dachschrägen");
+    }
+    return missing;
+  }
+
+  function handleExport() {
+    const incomplete = project.rooms.filter((room) => missingFields(room).length > 0);
+    if (incomplete.length > 0) {
+      setSelected(incomplete.map((room) => room.id));
+      const first = incomplete[0]!;
+      toast.error(
+        `Export gesperrt: ${incomplete.length} Raum/Räume unvollständig (markiert).`,
+        {
+          description: `z. B. ${first.number} ${first.name}: ${missingFields(first).join(", ")} fehlt.`,
+        },
+      );
+      return;
+    }
+    window.print();
   }
 
   function setInfo<K extends keyof ProjectState["info"]>(key: K, value: ProjectState["info"][K]) {
@@ -348,7 +386,7 @@ function Index() {
               <Button variant="outline" onClick={() => setShowPreview((value) => !value)}>
                 {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
               </Button>
-              <Button onClick={() => window.print()}>PDF erstellen</Button>
+              <Button onClick={handleExport}>PDF erstellen</Button>
             </>
           ) : null}
         </div>
@@ -690,12 +728,13 @@ function Index() {
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select
-                              className={selectClass}
-                              value={room.floorId}
+                              className={`${selectClass} ${room.confirmed?.floor ? "" : missingClass}`}
+                              value={room.confirmed?.floor ? room.floorId : ""}
                               onChange={(event) =>
                                 updateRoom(room.id, { floorId: event.target.value })
                               }
                             >
+                              <option value="" disabled>Bitte wählen</option>
                               {floors.map((floor) => (
                                 <option key={floor.id} value={floor.id}>
                                   {floor.name}
@@ -705,12 +744,13 @@ function Index() {
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select
-                              className={selectClass}
-                              value={room.areaKind}
+                              className={`${selectClass} ${room.confirmed?.kind ? "" : missingClass}`}
+                              value={room.confirmed?.kind ? room.areaKind : ""}
                               onChange={(event) =>
                                 updateRoom(room.id, { areaKind: event.target.value as AreaKind })
                               }
                             >
+                              <option value="" disabled>Bitte wählen</option>
                               <option value="living">{AREA_LABEL.living}</option>
                               <option value="usable">{AREA_LABEL.usable}</option>
                               <option value="none">{AREA_LABEL.none}</option>
@@ -718,12 +758,13 @@ function Index() {
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select
-                              className={selectClass}
-                              value={room.factor}
+                              className={`${selectClass} ${room.confirmed?.factor ? "" : missingClass}`}
+                              value={room.confirmed?.factor ? room.factor : ""}
                               onChange={(event) =>
                                 updateRoom(room.id, { factor: event.target.value as Factor })
                               }
                             >
+                              <option value="" disabled>Bitte wählen</option>
                               <option value="100 %">100 %</option>
                               <option value="50 %">50 %</option>
                               <option value="25 %">25 %</option>
@@ -744,8 +785,8 @@ function Index() {
                                         {line.prefix} {line.body}
                                       </span>
                                       <select
-                                        className={selectClass}
-                                        value={deductionFactorFor(room.deductionFactors, line.sourceIndex)}
+                                        className={`${selectClass} ${room.deductionFactors?.[line.sourceIndex] ? "" : missingClass}`}
+                                        value={room.deductionFactors?.[line.sourceIndex] ?? ""}
                                         onChange={(event) =>
                                           updateRoom(room.id, {
                                             deductionFactors: {
@@ -755,6 +796,7 @@ function Index() {
                                           })
                                         }
                                       >
+                                        <option value="" disabled>Bitte wählen</option>
                                         <option value="100 %">100 %</option>
                                         <option value="75 %">75 %</option>
                                         <option value="50 %">50 %</option>
@@ -826,3 +868,4 @@ function Index() {
     </div>
   );
 }
+const missingClass = "border-destructive ring-1 ring-destructive/40 text-destructive";
