@@ -38,7 +38,7 @@ export function OrderStatusBar({ orderId }: { orderId: string }) {
     setBusy(true);
     const { data, error } = await supabase.rpc("assign_invoice_number", { _auftrag_id: orderId });
     setBusy(false);
-    if (error) return toast.error("Rechnungsnummer konnte nicht vergeben werden.");
+    if (error) { toast.error("Rechnungsnummer konnte nicht vergeben werden."); return; }
     toast.success(`Rechnungsnummer ${data} vergeben.`);
     void load();
   }
@@ -51,7 +51,7 @@ export function OrderStatusBar({ orderId }: { orderId: string }) {
       .update({ status: closed ? "closed" : "open", closed_at: closed ? new Date().toISOString() : null })
       .eq("id", orderId);
     setBusy(false);
-    if (error) return toast.error("Status konnte nicht geändert werden.");
+    if (error) { toast.error("Status konnte nicht geändert werden."); return; }
     toast.success(closed ? "Auftrag abgeschlossen." : "Auftrag wieder geöffnet.");
     void load();
   }
