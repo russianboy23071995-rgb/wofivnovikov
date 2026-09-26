@@ -89,6 +89,39 @@ export type Database = {
         }
         Relationships: []
       }
+      leistungen: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          quantity: number
+          title: string
+          unit: string
+          unit_price: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          quantity?: number
+          title?: string
+          unit?: string
+          unit_price?: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          quantity?: number
+          title?: string
+          unit?: string
+          unit_price?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
