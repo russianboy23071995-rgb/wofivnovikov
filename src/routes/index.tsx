@@ -243,7 +243,7 @@ function Index() {
     const incomplete = project.rooms.filter((room) => missingFields(room).length > 0);
     if (incomplete.length > 0) {
       setSelected(incomplete.map((room) => room.id));
-      const first = incomplete[0];
+      const first = incomplete[0]!;
       toast.error(
         `Export gesperrt: ${incomplete.length} Raum/Räume unvollständig (markiert).`,
         {
@@ -362,7 +362,6 @@ function Index() {
     window.addEventListener("pointerup", onUp);
   };
 
-  const missingClass = "border-destructive ring-1 ring-destructive/40 text-destructive";
   const selectClass =
     "h-8 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
@@ -869,3 +868,4 @@ function Index() {
     </div>
   );
 }
+const missingClass = "border-destructive ring-1 ring-destructive/40 text-destructive";
