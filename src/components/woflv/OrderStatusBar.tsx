@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Link, useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,7 @@ interface Meta {
 export function OrderStatusBar({ orderId }: { orderId: string }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
 
   async function load() {
     const { data } = await supabase
@@ -53,6 +55,7 @@ export function OrderStatusBar({ orderId }: { orderId: string }) {
     setBusy(false);
     if (error) { toast.error("Status konnte nicht geändert werden."); return; }
     toast.success(closed ? "Auftrag abgeschlossen." : "Auftrag wieder geöffnet.");
+    if (closed) { void navigate({ to: "/rechnung/$id", params: { id: orderId } }); return; }
     void load();
   }
 
@@ -75,6 +78,11 @@ export function OrderStatusBar({ orderId }: { orderId: string }) {
       {!authorized ? (
         <Button size="sm" variant="outline" disabled={busy} onClick={authorize}>
           Autorisieren
+        </Button>
+      ) : null}
+      {closed ? (
+        <Button asChild size="sm" variant="outline">
+          <Link to="/rechnung/$id" params={{ id: orderId }}>Rechnung</Link>
         </Button>
       ) : null}
       <Button size="sm" variant={closed ? "ghost" : "secondary"} disabled={busy} onClick={() => setClosed(!closed)}>
