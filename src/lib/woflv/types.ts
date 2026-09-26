@@ -11,6 +11,8 @@ export interface RoomItem {
   floorId: string;
   areaKind: AreaKind;
   factor: Factor;
+  /** Anrechnungsfaktor für Abzüge und Dachschrägen (manuell nachtragen). */
+  deductionFactor: Factor;
 }
 
 export interface FloorItem {

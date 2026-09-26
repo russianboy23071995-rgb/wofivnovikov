@@ -152,6 +152,7 @@ function Index() {
         floorId: floors[0]?.id ?? "floor-0",
         areaKind: "living",
         factor: "100 %",
+        deductionFactor: "100 %",
       }));
       const address = file.name.replace(/\.xlsx?$/i, "").trim();
       setProject((prev) => ({
@@ -541,6 +542,7 @@ function Index() {
                       <th className="py-2 pr-2">Geschoss</th>
                       <th className="py-2 pr-2">Art</th>
                       <th className="py-2 pr-2">Faktor</th>
+                      <th className="py-2 pr-2">Abzüge/Dachschrägen</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -624,6 +626,22 @@ function Index() {
                               value={room.factor}
                               onChange={(event) =>
                                 updateRoom(room.id, { factor: event.target.value as Factor })
+                              }
+                            >
+                              <option value="100 %">100 %</option>
+                              <option value="50 %">50 %</option>
+                              <option value="25 %">25 %</option>
+                              <option value="0 %">0 %</option>
+                            </select>
+                          </td>
+                          <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
+                            <select
+                              className={selectClass}
+                              value={room.deductionFactor ?? "100 %"}
+                              onChange={(event) =>
+                                updateRoom(room.id, {
+                                  deductionFactor: event.target.value as Factor,
+                                })
                               }
                             >
                               <option value="100 %">100 %</option>
