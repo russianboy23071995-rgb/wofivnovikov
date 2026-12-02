@@ -8,6 +8,7 @@ export interface InvoiceItem {
   unit: string;
   title: string;
   unitPrice: number;
+  optional?: boolean;
 }
 
 export interface Invoice {
@@ -61,9 +62,13 @@ export function normalizeInvoice(raw: unknown, invoiceNumber: string | null): In
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+export function positionTotal(item: InvoiceItem): number | null {
+  return item.kind === "position" && !item.optional ? round2(item.quantity * item.unitPrice) : null;
+}
+
 export function computeTotals(inv: Invoice) {
   const subtotal = round2(
-    inv.items.filter((i) => i.kind === "position").reduce((s, i) => s + round2(i.quantity * i.unitPrice), 0),
+    inv.items.reduce((s, i) => s + (positionTotal(i) ?? 0), 0),
   );
   let discount = 0;
   if (inv.discountType === "percent") discount = round2((subtotal * inv.discountValue) / 100);

@@ -1,7 +1,7 @@
 import logo from "@/assets/inv_logo.png.asset.json";
 import watermark from "@/assets/inv_watermark.png.asset.json";
 import stamp from "@/assets/stamp_signature.png.asset.json";
-import { computeTotals, eur, num, type Invoice } from "@/lib/invoice/invoice";
+import { computeTotals, eur, num, positionTotal, type Invoice } from "@/lib/invoice/invoice";
 
 export function InvoiceDocument({ invoice, invoiceNumber, mode = "invoice" }: { invoice: Invoice; invoiceNumber: string; mode?: "invoice" | "offer" }) {
   const offer = mode === "offer";
@@ -78,9 +78,9 @@ export function InvoiceDocument({ invoice, invoiceNumber, mode = "invoice" }: { 
                 <tr key={it.id}>
                   <td className="c-pos">{pos}</td>
                   <td className="c-qty">{num(it.quantity)} {it.unit}</td>
-                  <td>{it.title}</td>
+                  <td>{it.title}{it.optional ? " (Optional)" : ""}</td>
                   <td className="c-num">{eur(it.unitPrice)}</td>
-                  <td className="c-num">{eur(it.quantity * it.unitPrice)}</td>
+                  <td className="c-num">{positionTotal(it) === null ? "" : eur(positionTotal(it) ?? 0)}</td>
                 </tr>
               );
             })}

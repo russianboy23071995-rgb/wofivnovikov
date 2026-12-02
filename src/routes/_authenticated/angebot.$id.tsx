@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ServiceCatalog, saveToCatalog } from "@/components/invoice/ServiceCatalog";
 import { InvoiceDocument } from "@/components/invoice/InvoiceDocument";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,6 +16,7 @@ import {
   eur,
   newItemId,
   normalizeInvoice,
+  positionTotal,
   type Invoice,
   type InvoiceItem,
 } from "@/lib/invoice/invoice";
@@ -153,6 +155,7 @@ function OfferPage() {
                 <tr>
                   <th className="w-20 pb-1">Menge</th><th className="w-20 pb-1">Einheit</th>
                   <th className="pb-1">Bezeichnung</th><th className="w-32 pb-1">Einzelpreis €</th>
+                  <th className="w-20 pb-1">Optional</th>
                   <th className="w-28 pb-1 text-right">Gesamt</th><th className="w-44" />
                 </tr>
               </thead>
@@ -174,8 +177,12 @@ function OfferPage() {
                     <td className="py-1 pr-2">{it.kind === "position" ? (
                       <Input type="number" step="0.01" value={it.unitPrice}
                         onChange={(e) => setItem(it.id, { unitPrice: Number(e.target.value) || 0 })} />) : null}</td>
+                    <td className="py-1 pr-2">{it.kind === "position" ? (
+                      <Checkbox aria-label={`Position ${idx + 1} optional`} checked={it.optional === true}
+                        onCheckedChange={(checked) => setItem(it.id, { optional: checked === true })} />
+                    ) : null}</td>
                     <td className="py-1 pr-2 text-right tabular-nums">
-                      {it.kind === "position" ? eur(it.quantity * it.unitPrice) : ""}</td>
+                      {positionTotal(it) === null ? "" : eur(positionTotal(it) ?? 0)}</td>
                     <td className="py-1 text-right whitespace-nowrap">
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" title="In Leistungskatalog speichern"
                         onClick={async () => { if (await saveToCatalog(it)) setCatalogKey((k) => k + 1); }}>☆ In Katalog</Button>
