@@ -12,6 +12,9 @@ export const DOCUMENT_SUBTITLE = "nach (WoFlV)";
 /** Titel über den Grundflächen eines Raums im Rechenweg. */
 export const BASE_AREA_TITLE = "Nettoraumfläche ohne Abzüge";
 
+/** Titel des Abzugsabschnitts im Rechenweg (Anzeige; intern bleibt das Markerwort „Abzüge…“). */
+export const DEDUCTION_SECTION_TITLE = "Abzüge nach WoFlV:";
+
 export const PREFACE_TITLE =
   "Vorbemerkungen zur Wohn-, und Nutzflächenberechnung sowie zum Aufmaß";
 

@@ -31,6 +31,11 @@ test("Grundflächenzeilen bleiben unverändert", () => {
   );
 });
 
+test("Abzugsabschnitt heißt Abzüge nach WoFlV", () => {
+  const section = toCalcLines(lines).find((l) => l.section && !l.base);
+  assert.equal(section?.body, "Abzüge nach WoFlV:");
+});
+
 test("Ohne Rechenwege kein Titel", () => {
   assert.deepEqual(toCalcLines([]), []);
   assert.deepEqual(toCalcLines(["   ", ""]), []);

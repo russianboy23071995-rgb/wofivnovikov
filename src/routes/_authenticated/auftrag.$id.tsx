@@ -304,7 +304,7 @@ function Index() {
     if (!room.confirmed?.factor) missing.push("Faktor");
     const dedLines = toCalcLines(room.calculationLines).filter((l) => l.deduction && !l.section);
     if (!room.terrace && dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
-      missing.push("Abzüge/Dachschrägen");
+      missing.push("Abzüge nach WoFlV");
     }
     return missing;
   }
@@ -774,7 +774,7 @@ function Index() {
                         />
                       </th>
                       <th className="py-2 pr-2">Faktor</th>
-                      <th className="py-2 pr-2">Abzüge/Dachschrägen</th>
+                      <th className="py-2 pr-2">Abzüge nach WoFlV</th>
                     </tr>
                   </thead>
                   <tbody>

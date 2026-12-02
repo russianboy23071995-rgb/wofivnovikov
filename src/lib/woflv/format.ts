@@ -1,5 +1,5 @@
 /** Deutsche Zahlenformatierung und Aufbereitung der Rechenwege. */
-import { BASE_AREA_TITLE } from "./defaults";
+import { BASE_AREA_TITLE, DEDUCTION_SECTION_TITLE } from "./defaults";
 import { roundCommercial } from "./area";
 
 export function formatArea(value: number): string {
@@ -45,7 +45,7 @@ export function toCalcLines(lines: string[]): CalcLine[] {
     if (!line) return;
 
     if (line.startsWith("Abzüge")) {
-      result.push({ prefix: "", body: line, section: true, sourceIndex });
+      result.push({ prefix: "", body: DEDUCTION_SECTION_TITLE, section: true, sourceIndex });
       lineInSection = 0;
       inDeductions = true;
       return;
