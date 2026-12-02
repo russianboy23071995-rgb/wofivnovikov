@@ -36,6 +36,7 @@ import {
 } from "@/lib/woflv/defaults";
 import { deductionFactorFor, formatArea, toCalcLines } from "@/lib/woflv/format";
 import { parseWoflvWorkbook } from "@/lib/woflv/parse";
+import { roomArea } from "@/lib/woflv/area";
 import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 
 export const Route = createFileRoute("/_authenticated/auftrag/$id")({
@@ -151,10 +152,10 @@ function Index() {
     const timer = setTimeout(async () => {
       const living = project.rooms
         .filter((r) => r.areaKind === "living")
-        .reduce((s, r) => s + r.rawArea, 0);
+        .reduce((s, r) => s + roomArea(r), 0);
       const usable = project.rooms
         .filter((r) => r.areaKind === "usable")
-        .reduce((s, r) => s + r.rawArea, 0);
+        .reduce((s, r) => s + roomArea(r), 0);
       const { error } = await supabase
         .from("auftraege")
         .update({
@@ -205,10 +206,10 @@ function Index() {
   const totals = useMemo(() => {
     const living = rooms
       .filter((room) => room.areaKind === "living")
-      .reduce((sum, room) => sum + room.rawArea, 0);
+      .reduce((sum, room) => sum + roomArea(room), 0);
     const usable = rooms
       .filter((room) => room.areaKind === "usable")
-      .reduce((sum, room) => sum + room.rawArea, 0);
+      .reduce((sum, room) => sum + roomArea(room), 0);
     return { living, usable };
   }, [rooms]);
 
@@ -824,7 +825,7 @@ function Index() {
                             />
                           </td>
                           <td className="whitespace-nowrap py-1 pr-2 text-right">
-                            {formatArea(room.rawArea)}
+                            {formatArea(roomArea(room))}
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select

@@ -17,6 +17,7 @@ import {
   toCalcLines,
   toPrefaceBlocks,
 } from "@/lib/woflv/format";
+import { roomArea } from "@/lib/woflv/area";
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
 
 interface Props {
@@ -54,7 +55,7 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
   const usedFloors = floors.filter((floor) => rooms.some((room) => room.floorId === floor.id));
 
   const areaOf = (room: RoomItem, kind: "living" | "usable") =>
-    room.areaKind === kind ? room.rawArea : 0;
+    room.areaKind === kind ? roomArea(room) : 0;
 
   const floorTotals = floors.map((floor) => {
     const floorRooms = rooms.filter((room) => room.floorId === floor.id);
@@ -201,12 +202,12 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                     <td
                       className={`col-area${room.areaKind === "usable" ? "" : " doc-cell-muted"}`}
                     >
-                      {room.areaKind === "usable" ? formatArea(room.rawArea) : ""}
+                      {room.areaKind === "usable" ? formatArea(roomArea(room)) : ""}
                     </td>
                     <td
                       className={`col-area${room.areaKind === "living" ? "" : " doc-cell-muted"}`}
                     >
-                      {room.areaKind === "living" ? formatArea(room.rawArea) : ""}
+                      {room.areaKind === "living" ? formatArea(roomArea(room)) : ""}
                     </td>
                   </tr>
                 ))}
