@@ -20,7 +20,9 @@ import {
 import { roomArea } from "@/lib/woflv/area";
 
 const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean }) =>
-  toCalcLines(room.calculationLines).filter((l) => !room.terrace || !(l.deduction || l.section));
+  toCalcLines(room.calculationLines).filter(
+    (l) => !room.terrace || !(l.deduction || (l.section && !l.base)),
+  );
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
 
 interface Props {

@@ -1,4 +1,5 @@
 /** Deutsche Zahlenformatierung und Aufbereitung der Rechenwege. */
+import { BASE_AREA_TITLE } from "./defaults";
 import { roundCommercial } from "./area";
 
 export function formatArea(value: number): string {
@@ -25,6 +26,8 @@ export interface CalcLine {
   sourceIndex: number;
   /** Zeile gehört zum Abschnitt Abzüge/Dachschrägen. */
   deduction?: boolean;
+  /** Titelzeile über den Grundflächen des Raums. */
+  base?: boolean;
 }
 
 /** Wandelt gespeicherte Rechenweg-Zeilen in Anzeigezeilen (wie in der PDF-Vorlage). */
@@ -32,6 +35,10 @@ export function toCalcLines(lines: string[]): CalcLine[] {
   const result: CalcLine[] = [];
   let lineInSection = 0;
   let inDeductions = false;
+
+  if (lines.some((raw) => raw.trim() !== "")) {
+    result.push({ prefix: "", body: BASE_AREA_TITLE, section: true, base: true, sourceIndex: -1 });
+  }
 
   lines.forEach((raw, sourceIndex) => {
     const line = roundCalculationText(raw.trim());

@@ -470,6 +470,11 @@
   margin-top: 0.2cm;
 }
 
+/* Erste Zeile der Zelle (Titel „Nettoraumfläche ohne Abzüge“) ohne Abstand oben. */
+.calc-section:first-child {
+  margin-top: 0;
+}
+
 .doc-sum-row td {
   font-weight: 700;
   font-size: 9pt;

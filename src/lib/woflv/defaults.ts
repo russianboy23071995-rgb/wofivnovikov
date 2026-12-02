@@ -9,6 +9,9 @@ export const DOCUMENT_TITLE_LINE_1 = "Wohn-, und";
 export const DOCUMENT_TITLE_LINE_2 = "Nutzflächenberechnung";
 export const DOCUMENT_SUBTITLE = "nach (WoFlV)";
 
+/** Titel über den Grundflächen eines Raums im Rechenweg. */
+export const BASE_AREA_TITLE = "Nettoraumfläche ohne Abzüge";
+
 export const PREFACE_TITLE =
   "Vorbemerkungen zur Wohn-, und Nutzflächenberechnung sowie zum Aufmaß";
 
