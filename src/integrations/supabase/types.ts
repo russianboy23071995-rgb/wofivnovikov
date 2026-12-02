@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -19,9 +19,9 @@ export type Database = {
           address: string
           closed_at: string | null
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
-          invoice: Json
+          invoice: NonNullable<Json>
           invoice_assigned_at: string | null
           invoice_number: string | null
           living_area: number
@@ -33,13 +33,14 @@ export type Database = {
           usable_area: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           closed_at?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
-          invoice?: Json
+          invoice?: NonNullable<Json>
           invoice_assigned_at?: string | null
           invoice_number?: string | null
           living_area?: number
@@ -55,9 +56,9 @@ export type Database = {
           address?: string
           closed_at?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
-          invoice?: Json
+          invoice?: NonNullable<Json>
           invoice_assigned_at?: string | null
           invoice_number?: string | null
           living_area?: number
@@ -77,6 +78,7 @@ export type Database = {
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           last_number?: number
           user_id: string
@@ -100,6 +102,7 @@ export type Database = {
           unit_price: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
