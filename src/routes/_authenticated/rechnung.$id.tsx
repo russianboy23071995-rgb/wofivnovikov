@@ -63,7 +63,7 @@ function InvoicePage() {
     const t = setTimeout(async () => {
       const { error } = await supabase
         .from("auftraege")
-        .update({ invoice: invoice as unknown as Json })
+        .update({ invoice: invoice as unknown as NonNullable<Json> })
         .eq("id", id);
       setSaving(error ? "idle" : "saved");
       if (error) toast.error("Rechnung konnte nicht gespeichert werden.");

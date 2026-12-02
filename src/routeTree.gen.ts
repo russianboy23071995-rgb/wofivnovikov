@@ -20,6 +20,7 @@ import { Route as AuthenticatedEinstellungenRouteImport } from './routes/_authen
 import { Route as AuthenticatedLeistungskatalogRouteImport } from './routes/_authenticated/leistungskatalog'
 import { Route as AuthenticatedRechnungenRouteImport } from './routes/_authenticated/rechnungen'
 import { Route as AuthenticatedUnterlagenRouteImport } from './routes/_authenticated/unterlagen'
+import { Route as AuthenticatedAngebotIdRouteImport } from './routes/_authenticated/angebot.$id'
 import { Route as AuthenticatedAuftragIdRouteImport } from './routes/_authenticated/auftrag.$id'
 import { Route as AuthenticatedRechnungIdRouteImport } from './routes/_authenticated/rechnung.$id'
 
@@ -81,6 +82,11 @@ const AuthenticatedUnterlagenRoute = AuthenticatedUnterlagenRouteImport.update({
   path: '/unterlagen',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAngebotIdRoute = AuthenticatedAngebotIdRouteImport.update({
+  id: '/angebot/$id',
+  path: '/angebot/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAuftragIdRoute = AuthenticatedAuftragIdRouteImport.update({
   id: '/auftrag/$id',
   path: '/auftrag/$id',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
   '/rechnungen': typeof AuthenticatedRechnungenRoute
   '/unterlagen': typeof AuthenticatedUnterlagenRoute
+  '/angebot/$id': typeof AuthenticatedAngebotIdRoute
   '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
   '/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
   '/rechnungen': typeof AuthenticatedRechnungenRoute
   '/unterlagen': typeof AuthenticatedUnterlagenRoute
+  '/angebot/$id': typeof AuthenticatedAngebotIdRoute
   '/auftrag/$id': typeof AuthenticatedAuftragIdRoute
   '/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/_authenticated/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
   '/_authenticated/rechnungen': typeof AuthenticatedRechnungenRoute
   '/_authenticated/unterlagen': typeof AuthenticatedUnterlagenRoute
+  '/_authenticated/angebot/$id': typeof AuthenticatedAngebotIdRoute
   '/_authenticated/auftrag/$id': typeof AuthenticatedAuftragIdRoute
   '/_authenticated/rechnung/$id': typeof AuthenticatedRechnungIdRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/leistungskatalog'
     | '/rechnungen'
     | '/unterlagen'
+    | '/angebot/$id'
     | '/auftrag/$id'
     | '/rechnung/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/leistungskatalog'
     | '/rechnungen'
     | '/unterlagen'
+    | '/angebot/$id'
     | '/auftrag/$id'
     | '/rechnung/$id'
   id:
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/_authenticated/leistungskatalog'
     | '/_authenticated/rechnungen'
     | '/_authenticated/unterlagen'
+    | '/_authenticated/angebot/$id'
     | '/_authenticated/auftrag/$id'
     | '/_authenticated/rechnung/$id'
   fileRoutesById: FileRoutesById
@@ -267,6 +279,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUnterlagenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/angebot/$id': {
+      id: '/_authenticated/angebot/$id'
+      path: '/angebot/$id'
+      fullPath: '/angebot/$id'
+      preLoaderRoute: typeof AuthenticatedAngebotIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/auftrag/$id': {
       id: '/_authenticated/auftrag/$id'
       path: '/auftrag/$id'
@@ -293,6 +312,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLeistungskatalogRoute: typeof AuthenticatedLeistungskatalogRoute
   AuthenticatedRechnungenRoute: typeof AuthenticatedRechnungenRoute
   AuthenticatedUnterlagenRoute: typeof AuthenticatedUnterlagenRoute
+  AuthenticatedAngebotIdRoute: typeof AuthenticatedAngebotIdRoute
   AuthenticatedAuftragIdRoute: typeof AuthenticatedAuftragIdRoute
   AuthenticatedRechnungIdRoute: typeof AuthenticatedRechnungIdRoute
 }
@@ -306,6 +326,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLeistungskatalogRoute: AuthenticatedLeistungskatalogRoute,
   AuthenticatedRechnungenRoute: AuthenticatedRechnungenRoute,
   AuthenticatedUnterlagenRoute: AuthenticatedUnterlagenRoute,
+  AuthenticatedAngebotIdRoute: AuthenticatedAngebotIdRoute,
   AuthenticatedAuftragIdRoute: AuthenticatedAuftragIdRoute,
   AuthenticatedRechnungIdRoute: AuthenticatedRechnungIdRoute,
 }

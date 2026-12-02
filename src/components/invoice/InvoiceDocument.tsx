@@ -3,7 +3,9 @@ import watermark from "@/assets/inv_watermark.png.asset.json";
 import stamp from "@/assets/stamp_signature.png.asset.json";
 import { computeTotals, eur, num, type Invoice } from "@/lib/invoice/invoice";
 
-export function InvoiceDocument({ invoice, invoiceNumber }: { invoice: Invoice; invoiceNumber: string }) {
+export function InvoiceDocument({ invoice, invoiceNumber, mode = "invoice" }: { invoice: Invoice; invoiceNumber: string; mode?: "invoice" | "offer" }) {
+  const offer = mode === "offer";
+  const docName = offer ? "Angebot" : "Rechnung";
   const t = computeTotals(invoice);
   let pos = 0;
   const discountText =
@@ -40,17 +42,17 @@ export function InvoiceDocument({ invoice, invoiceNumber }: { invoice: Invoice; 
         </div>
 
         <div className="inv-subject-row">
-          <div className="inv-subject">Betreff: Rechnung {invoiceNumber}</div>
+          <div className="inv-subject">Betreff: {docName} {invoiceNumber}</div>
           <table className="inv-meta">
             <tbody>
-              <tr><td>Rechnungsdatum:</td><td>{invoice.invoiceDate}</td></tr>
+              <tr><td>{offer ? "Angebotsdatum:" : "Rechnungsdatum:"}</td><td>{invoice.invoiceDate}</td></tr>
               <tr><td>Kundennummer:</td><td>{invoice.customerNumber}</td></tr>
-              <tr><td>Rechnungsnummer:</td><td>{invoiceNumber}</td></tr>
+              <tr><td>{offer ? "Angebotsnummer:" : "Rechnungsnummer:"}</td><td>{invoiceNumber}</td></tr>
             </tbody>
           </table>
         </div>
 
-        <p className="inv-intro">für die durchgeführten Leistungen ergeben sich folgenden Positionen:</p>
+        <p className="inv-intro">{offer ? "gerne unterbreite ich Ihnen für die angefragten Leistungen folgendes Angebot:" : "für die durchgeführten Leistungen ergeben sich folgenden Positionen:"}</p>
 
         <table className="inv-table">
           <thead>
@@ -97,8 +99,9 @@ export function InvoiceDocument({ invoice, invoiceNumber }: { invoice: Invoice; 
         </table>
 
         <p className="inv-pay">
-          Ich bitte um Ausgleich des Rechnungsbetrags innerhalb von {invoice.paymentDays} Tagen auf die unten
-          aufgeführte Bankverbindung.
+          {offer
+            ? `Dieses Angebot ist ${invoice.paymentDays} Tage gültig. Über Ihre Auftragserteilung würde ich mich sehr freuen.`
+            : `Ich bitte um Ausgleich des Rechnungsbetrags innerhalb von ${invoice.paymentDays} Tagen auf die unten aufgeführte Bankverbindung.`}
         </p>
 
         <div className="inv-sign">

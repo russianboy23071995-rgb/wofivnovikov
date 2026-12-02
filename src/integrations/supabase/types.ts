@@ -14,6 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      angebote: {
+        Row: {
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          offer_number: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          offer_number?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          offer_number?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       auftraege: {
         Row: {
           address: string

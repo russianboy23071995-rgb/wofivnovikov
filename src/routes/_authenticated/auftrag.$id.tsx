@@ -156,7 +156,7 @@ function Index() {
       const { error } = await supabase
         .from("auftraege")
         .update({
-          data: project as unknown as Json,
+          data: project as unknown as NonNullable<Json>,
           address: project.info.address,
           object_name: project.info.objectName,
           room_count: project.rooms.length,
