@@ -8,4 +8,4 @@
 - App shell: sidebar (src/components/app/AppShell.tsx) for list pages; editors /auftrag/$id and /rechnung/$id stay full-width; home = /dashboard; design tokens from project 'Pixel Perfect Display' (monochrome glass, Inter/DM Sans); why: user wanted that look + navigator.
 - Documents in private storage bucket `unterlagen`, path <user_id>/<ts>_<name>; why: per-user file archive.
 - User settings (deduction name list) in table user_settings, one row per user, read via src/lib/settings.ts; why: editable in Einstellungen.
-- Room area = base lines × room factor − Σ deduction line × its factor (src/lib/woflv/area.ts roomArea), not the Excel area; why: user sets deduction factors manually.
+- Room area = Σ base lines − Σ deduction line × its factor, each dimension rounded commercially to 2 decimals first, Archicad '=' results ignored, room factor is display-only (src/lib/woflv/area.ts); why: Archicad rounding errors, user controls deductions.

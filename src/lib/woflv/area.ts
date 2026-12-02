@@ -1,4 +1,7 @@
-/** Flächenermittlung: Grundfläche × Raumfaktor − Σ (Abzugsfläche × Abzugsfaktor). */
+/** Flächenermittlung nach eigener Rechnung:
+ *  Jedes Maß wird kaufmännisch auf 2 Nachkommastellen gerundet, dann gerechnet.
+ *  Raumfläche = Σ Grundflächen − Σ (Abzugsfläche × Abzugsfaktor).
+ *  Der Raum-Anrechnungsfaktor ist nur Information für den Kunden und wird nicht eingerechnet. */
 import type { RoomItem } from "./types";
 
 const pct = (f: string | undefined) => {
@@ -6,18 +9,33 @@ const pct = (f: string | undefined) => {
   return Number.isFinite(n) ? n / 100 : 1;
 };
 
-/** Wert einer Rechenweg-Zeile: Ergebnis nach "=", sonst Produkt der Maße. */
+/** Kaufmännisch runden (ab ,5 aufrunden), robust gegen Gleitkomma-Fehler. */
+export function roundCommercial(value: number, digits = 2): number {
+  const f = 10 ** digits;
+  const sign = value < 0 ? -1 : 1;
+  return (sign * Math.round(Math.abs(value) * f + 1e-7)) / f;
+}
+
+const toNum = (s: string) => Number(s.replace(",", "."));
+
+/** Wert einer Rechenweg-Zeile aus den Maßen (a × b [× c] [/ n]), Archicad-Ergebnis nach "=" wird ignoriert. */
 export function lineValue(raw: string): number | null {
   let line = raw.trim().replace(/^[-+]\s*/, "").replace(/^\d+\s*:\s*/, "");
-  if (line.includes("=")) line = line.slice(line.lastIndexOf("=") + 1);
+  if (line.includes("=")) line = line.slice(0, line.indexOf("="));
+  let divisor = 1;
+  const div = line.match(/\/\s*(\d+(?:[.,]\d+)?)\s*$/);
+  if (div) {
+    divisor = toNum(div[1]!) || 1;
+    line = line.slice(0, div.index);
+  }
   const nums = line.match(/\d+(?:[.,]\d+)?/g);
   if (!nums) return null;
-  return nums.map((n) => Number(n.replace(",", "."))).reduce((a, b) => a * b, 1);
+  return nums.map((n) => roundCommercial(toNum(n))).reduce((a, b) => a * b, 1) / divisor;
 }
 
 export interface AreaBreakdown { base: number; deductions: number; area: number; }
 
-export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea" | "factor" | "deductionFactors">): AreaBreakdown {
+export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & { factor?: string }): AreaBreakdown {
   let base = 0;
   let deductions = 0;
   let inDed = false;
@@ -33,7 +51,7 @@ export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea
     else base += v;
   });
   if (!parsed) base = room.rawArea;
-  const area = Math.round((base * pct(room.factor) - deductions) * 100 + 1e-7) / 100;
+  const area = roundCommercial(base - deductions);
   return { base, deductions, area: Math.max(0, area) };
 }
 

@@ -1,18 +1,19 @@
 /** Deutsche Zahlenformatierung und Aufbereitung der Rechenwege. */
+import { roundCommercial } from "./area";
 
 export function formatArea(value: number): string {
-  return `${value.toFixed(2).replace(".", ",")} m²`;
+  return `${roundCommercial(value).toFixed(2).replace(".", ",")} m²`;
 }
 
 export function formatNumber(value: number): string {
-  return value.toFixed(2).replace(".", ",");
+  return roundCommercial(value).toFixed(2).replace(".", ",");
 }
 
 /** Zeigt jede Zahl im Rechenweg mit genau zwei Nachkommastellen an. */
 export function roundCalculationText(text: string): string {
   return text.replace(/(?<![\p{L}\d])\d+(?:,\d+)?(?![\p{L}\d])/gu, (match) => {
     const value = Number(match.replace(",", "."));
-    return value.toFixed(2).replace(".", ",");
+    return roundCommercial(value).toFixed(2).replace(".", ",");
   });
 }
 
