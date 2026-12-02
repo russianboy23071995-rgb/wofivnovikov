@@ -155,17 +155,20 @@ export type Database = {
       }
       user_settings: {
         Row: {
+          deduction_factors: NonNullable<Json>
           deduction_names: string[]
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          deduction_factors?: NonNullable<Json>
           deduction_names?: string[]
           updated_at?: string
           user_id?: string
         }
         Update: {
+          deduction_factors?: NonNullable<Json>
           deduction_names?: string[]
           updated_at?: string
           user_id?: string

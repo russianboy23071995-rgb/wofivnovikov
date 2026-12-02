@@ -18,6 +18,9 @@ import {
   toPrefaceBlocks,
 } from "@/lib/woflv/format";
 import { roomArea } from "@/lib/woflv/area";
+
+const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean }) =>
+  toCalcLines(room.calculationLines).filter((l) => !room.terrace || !(l.deduction || l.section));
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
 
 interface Props {
@@ -160,7 +163,7 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                       ))}
                     </td>
                     <td className="col-calc">
-                      {toCalcLines(room.calculationLines).map((line, index) =>
+                      {calcLinesFor(room).map((line, index) =>
                         line.section ? (
                           <span key={index} className="calc-section">
                             {line.body}
@@ -182,7 +185,7 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                     </td>
                     <td className="col-factor">
                       {room.calculationLines.length === 0 ? room.factor.replace(" ", "") : null}
-                      {toCalcLines(room.calculationLines).map((line, index) => (
+                      {calcLinesFor(room).map((line, index) => (
                         <span key={index}>
                         {line.deduction && !line.section && room.deductionNames?.[line.sourceIndex] ? (
                           <span className="calc-line">{"\u00a0"}</span>

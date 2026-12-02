@@ -1,7 +1,8 @@
 /** Flächenermittlung nach eigener Rechnung:
  *  Jedes Maß wird kaufmännisch auf 2 Nachkommastellen gerundet, dann gerechnet.
  *  Raumfläche = Σ Grundflächen − Σ (Abzugsfläche × Abzugsfaktor).
- *  Der Raum-Anrechnungsfaktor ist nur Information für den Kunden und wird nicht eingerechnet. */
+ *  Ausnahme Terrasse: Grundfläche × Raumfaktor, Abzüge entfallen.
+ *  Sonst ist der Raum-Anrechnungsfaktor nur Information für den Kunden und wird nicht eingerechnet. */
 import type { RoomItem } from "./types";
 
 const pct = (f: string | undefined) => {
@@ -35,7 +36,7 @@ export function lineValue(raw: string): number | null {
 
 export interface AreaBreakdown { base: number; deductions: number; area: number; }
 
-export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & { factor?: string }): AreaBreakdown {
+export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & { factor?: string; terrace?: boolean }): AreaBreakdown {
   let base = 0;
   let deductions = 0;
   let inDed = false;
@@ -44,6 +45,7 @@ export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea
     const t = raw.trim();
     if (!t) return;
     if (t.startsWith("Abzüge")) { inDed = true; return; }
+    if (inDed && room.terrace) return;
     const v = lineValue(t);
     if (v === null) return;
     parsed = true;
@@ -51,6 +53,7 @@ export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea
     else base += v;
   });
   if (!parsed) base = room.rawArea;
+  if (room.terrace) base *= pct(room.factor);
   const area = roundCommercial(base - deductions);
   return { base, deductions, area: Math.max(0, area) };
 }

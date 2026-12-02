@@ -63,3 +63,5 @@ export const DEFAULT_FLOOR_NAMES = [
 ];
 
 export const DEDUCTION_NAMES = ["Fensternische", "1-2 m Höhe", "kleiner 1 m Höhe", "Schornstein"] as const;
+
+export const DEFAULT_DEDUCTION_FACTORS: Record<string, string> = { "1-2 m Höhe": "50 %", "kleiner 1 m Höhe": "100 %", "Schornstein": "100 %", "Fensternische": "100 %" };

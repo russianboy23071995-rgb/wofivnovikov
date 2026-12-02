@@ -37,3 +37,6 @@ test("Rätsel-Beispiel: 100 %, 75 %, 95 %", () => {
     deductionFactors: { 2: "100 %", 3: "75 %", 4: "95 %" } as never };
   assert.equal(roomArea(r), 0.08);
 });
+test("Terrasse: Grundfläche × Faktor, Abzüge entfallen", () => {
+  assert.equal(roomArea({ ...buero, factor: "50 %" as never, terrace: true, deductionFactors: { 3: "100 %", 4: "100 %" } }), 8.48);
+});

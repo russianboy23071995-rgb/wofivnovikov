@@ -50,6 +50,13 @@
       "when": 1796240486266,
       "tag": "0006_user_settings_deduction_names",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796244185678,
+      "tag": "0007_deduction_default_factors",
+      "breakpoints": true
     }
   ]
 }

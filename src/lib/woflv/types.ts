@@ -17,6 +17,8 @@ export interface RoomItem {
   deductionFactors?: Record<number, Factor>;
   /** Bezeichnung je Abzugszeile (z. B. Fensternische), Schlüssel = Index in calculationLines. */
   deductionNames?: Record<number, string>;
+  /** Terrasse: Grundfläche × Raumfaktor, Abzüge entfallen. */
+  terrace?: boolean;
   /** Vom Nutzer bewusst gesetzte Felder (Pflicht vor dem Export). */
   confirmed?: { floor?: boolean; kind?: boolean; factor?: boolean };
 }

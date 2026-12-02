@@ -1,0 +1,1 @@
+ALTER TABLE public.user_settings ADD COLUMN IF NOT EXISTS deduction_factors jsonb NOT NULL DEFAULT '{}'::jsonb;

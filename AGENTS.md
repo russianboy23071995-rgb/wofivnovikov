@@ -9,3 +9,4 @@
 - Documents in private storage bucket `unterlagen`, path <user_id>/<ts>_<name>; why: per-user file archive.
 - User settings (deduction name list) in table user_settings, one row per user, read via src/lib/settings.ts; why: editable in Einstellungen.
 - Room area = Σ base lines − Σ deduction line × its factor, each dimension rounded commercially to 2 decimals first, Archicad '=' results ignored, room factor is display-only (src/lib/woflv/area.ts); why: Archicad rounding errors, user controls deductions.
+- Deduction names carry a default factor (user_settings.deduction_factors jsonb, name→factor), applied when the name is picked; rooms flagged `terrace` = base × room factor with no deductions; why: user rule for terraces.

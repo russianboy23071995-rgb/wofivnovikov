@@ -98,7 +98,7 @@ function Index() {
   const { id: orderId } = Route.useParams();
   const [project, setProject] = useState<ProjectState>(emptyProject);
   const [loaded, setLoaded] = useState(false);
-  const { names: deductionNameOptions } = useDeductionNames();
+  const { names: deductionNameOptions, factors: deductionNameFactors } = useDeductionNames();
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [busy, setBusy] = useState(false);
   const [prefaceOpen, setPrefaceOpen] = useState(false);
@@ -303,7 +303,7 @@ function Index() {
     if (!room.confirmed?.kind) missing.push("Art");
     if (!room.confirmed?.factor) missing.push("Faktor");
     const dedLines = toCalcLines(room.calculationLines).filter((l) => l.deduction && !l.section);
-    if (dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
+    if (!room.terrace && dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
       missing.push("Abzüge/Dachschrägen");
     }
     return missing;
@@ -867,13 +867,24 @@ function Index() {
                             >
                               <option value="" disabled>Bitte wählen</option>
                               <option value="100 %">100 %</option>
+                              <option value="75 %">75 %</option>
                               <option value="50 %">50 %</option>
                               <option value="25 %">25 %</option>
                               <option value="0 %">0 %</option>
                             </select>
+                            <label className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                              <input
+                                type="checkbox"
+                                checked={!!room.terrace}
+                                onChange={(event) => updateRoom(room.id, { terrace: event.target.checked })}
+                              />
+                              Terrasse
+                            </label>
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
-                            {hasDeductions ? (
+                            {room.terrace ? (
+                              <span className="block text-center text-xs text-muted-foreground">Terrasse: Grundfläche × Faktor</span>
+                            ) : hasDeductions ? (
                               <div className="flex flex-col gap-1">
                                 {toCalcLines(room.calculationLines)
                                   .filter((line) => line.deduction && !line.section)
@@ -894,6 +905,14 @@ function Index() {
                                               ...(room.deductionNames ?? {}),
                                               [line.sourceIndex]: event.target.value,
                                             },
+                                            ...(deductionNameFactors[event.target.value]
+                                              ? {
+                                                  deductionFactors: {
+                                                    ...(room.deductionFactors ?? {}),
+                                                    [line.sourceIndex]: deductionNameFactors[event.target.value] as Factor,
+                                                  },
+                                                }
+                                              : {}),
                                           })
                                         }
                                       >
