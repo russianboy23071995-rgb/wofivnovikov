@@ -153,6 +153,25 @@ export type Database = {
         }
         Relationships: []
       }
+      user_settings: {
+        Row: {
+          deduction_names: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          deduction_names?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          deduction_names?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

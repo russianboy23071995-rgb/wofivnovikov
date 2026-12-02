@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { AppShell, GlassCard, pageHead } from "@/components/app/AppShell";
+import { DeductionNamesSettings } from "@/components/app/DeductionNamesSettings";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,6 +37,7 @@ function SettingsPage() {
           <p className="mb-3 text-sm text-muted-foreground">Wiederkehrende Leistungen für Ihre Rechnungen.</p>
           <Button asChild variant="outline"><Link to="/leistungskatalog">Leistungskatalog öffnen</Link></Button>
         </GlassCard>
+        <DeductionNamesSettings />
         <GlassCard>
           <p className="label-caps mb-3">Rechnungsnummern</p>
           <p className="text-sm text-muted-foreground">Format RE-JJ-NNNN, lückenlos fortlaufend. 2026 weiter ab 0016.</p>

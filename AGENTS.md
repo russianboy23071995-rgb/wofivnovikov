@@ -7,3 +7,4 @@
 - Reusable services catalog in table `leistungen` (per user, RLS); why: pick recurring invoice positions by click.
 - App shell: sidebar (src/components/app/AppShell.tsx) for list pages; editors /auftrag/$id and /rechnung/$id stay full-width; home = /dashboard; design tokens from project 'Pixel Perfect Display' (monochrome glass, Inter/DM Sans); why: user wanted that look + navigator.
 - Documents in private storage bucket `unterlagen`, path <user_id>/<ts>_<name>; why: per-user file archive.
+- User settings (deduction name list) in table user_settings, one row per user, read via src/lib/settings.ts; why: editable in Einstellungen.

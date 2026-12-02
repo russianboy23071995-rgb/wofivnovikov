@@ -1,4 +1,4 @@
-import { DEDUCTION_NAMES } from "@/lib/woflv/defaults";
+import { useDeductionNames } from "@/lib/settings";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { OrderStatusBar } from "@/components/woflv/OrderStatusBar";
 import { supabase } from "@/integrations/supabase/client";
@@ -97,6 +97,7 @@ function Index() {
   const { id: orderId } = Route.useParams();
   const [project, setProject] = useState<ProjectState>(emptyProject);
   const [loaded, setLoaded] = useState(false);
+  const { names: deductionNameOptions } = useDeductionNames();
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [busy, setBusy] = useState(false);
   const [prefaceOpen, setPrefaceOpen] = useState(false);
@@ -896,7 +897,7 @@ function Index() {
                                         }
                                       >
                                         <option value="">Bezeichnung …</option>
-                                        {DEDUCTION_NAMES.map((name) => (
+                                        {[...new Set([...deductionNameOptions, ...(room.deductionNames?.[line.sourceIndex] ? [room.deductionNames[line.sourceIndex]!] : [])])].map((name) => (
                                           <option key={name} value={name}>{name}</option>
                                         ))}
                                       </select>
