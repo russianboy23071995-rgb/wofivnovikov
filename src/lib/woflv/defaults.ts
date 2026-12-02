@@ -61,3 +61,5 @@ export const DEFAULT_FLOOR_NAMES = [
   "1. Obergeschoss",
   "Dachgeschoss",
 ];
+
+export const DEDUCTION_NAMES = ["Fensternische", "1-2 m Höhe", "kleiner 1 m Höhe", "Schornstein"] as const;

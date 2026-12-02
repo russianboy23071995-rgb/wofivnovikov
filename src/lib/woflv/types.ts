@@ -15,6 +15,8 @@ export interface RoomItem {
   deductionFactor: Factor;
   /** Anrechnungsfaktor je Abzugszeile (Schlüssel = Index in calculationLines). */
   deductionFactors?: Record<number, Factor>;
+  /** Bezeichnung je Abzugszeile (z. B. Fensternische), Schlüssel = Index in calculationLines. */
+  deductionNames?: Record<number, string>;
   /** Vom Nutzer bewusst gesetzte Felder (Pflicht vor dem Export). */
   confirmed?: { floor?: boolean; kind?: boolean; factor?: boolean };
 }

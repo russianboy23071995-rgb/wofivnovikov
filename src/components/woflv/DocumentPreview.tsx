@@ -165,9 +165,16 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                             {line.body}
                           </span>
                         ) : (
-                          <span key={index} className="calc-line">
-                            <span className="calc-prefix">{line.prefix}</span>
-                            <span>{line.body}</span>
+                          <span key={index}>
+                            {line.deduction && room.deductionNames?.[line.sourceIndex] ? (
+                              <span className="calc-line calc-name">
+                                {room.deductionNames[line.sourceIndex]}
+                              </span>
+                            ) : null}
+                            <span className="calc-line">
+                              <span className="calc-prefix">{line.prefix}</span>
+                              <span>{line.body}</span>
+                            </span>
                           </span>
                         ),
                       )}
@@ -175,7 +182,11 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                     <td className="col-factor">
                       {room.calculationLines.length === 0 ? room.factor.replace(" ", "") : null}
                       {toCalcLines(room.calculationLines).map((line, index) => (
-                        <span key={index} className={line.section ? "calc-section" : "calc-line"}>
+                        <span key={index}>
+                        {line.deduction && !line.section && room.deductionNames?.[line.sourceIndex] ? (
+                          <span className="calc-line">{"\u00a0"}</span>
+                        ) : null}
+                        <span className={line.section ? "calc-section" : "calc-line"}>
                           <span>
                             {index === 0
                               ? room.factor.replace(" ", "")
@@ -183,6 +194,7 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
                                 ? deductionFactorFor(room.deductionFactors, line.sourceIndex).replace(" ", "")
                                 : "\u00a0"}
                           </span>
+                        </span>
                         </span>
                       ))}
                     </td>

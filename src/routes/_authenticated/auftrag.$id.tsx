@@ -1,3 +1,4 @@
+import { DEDUCTION_NAMES } from "@/lib/woflv/defaults";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { OrderStatusBar } from "@/components/woflv/OrderStatusBar";
 import { supabase } from "@/integrations/supabase/client";
@@ -882,6 +883,23 @@ function Index() {
                                       >
                                         {line.prefix} {line.body}
                                       </span>
+                                      <select
+                                        className={selectClass}
+                                        value={room.deductionNames?.[line.sourceIndex] ?? ""}
+                                        onChange={(event) =>
+                                          updateRoom(room.id, {
+                                            deductionNames: {
+                                              ...(room.deductionNames ?? {}),
+                                              [line.sourceIndex]: event.target.value,
+                                            },
+                                          })
+                                        }
+                                      >
+                                        <option value="">Bezeichnung …</option>
+                                        {DEDUCTION_NAMES.map((name) => (
+                                          <option key={name} value={name}>{name}</option>
+                                        ))}
+                                      </select>
                                       <select
                                         className={`${selectClass} ${room.deductionFactors?.[line.sourceIndex] ? "" : missingClass}`}
                                         value={room.deductionFactors?.[line.sourceIndex] ?? ""}
