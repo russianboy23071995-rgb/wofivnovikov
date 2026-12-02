@@ -282,7 +282,7 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
         </table>
 
         <div className="doc-signoff">
-          <p>Berechnung und Aufmaß aufgestellt durch</p>
+          <p>Wohnflächenberechnung erstellt durch</p>
           <img src={stampSignature.url} className="doc-stamp" alt={COMPANY_NAME} />
           <p>
             {info.footerLocation}, {info.footerDate}
