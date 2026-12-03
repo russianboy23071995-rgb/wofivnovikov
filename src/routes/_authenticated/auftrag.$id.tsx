@@ -27,16 +27,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import logoIcon from "@/assets/logo_icon.png.asset.json";
-import {
-  COMPANY_NAME,
-  COMPANY_TAGLINE,
-  DEFAULT_FLOOR_NAMES,
-  PREFACE_FROM_PLANS,
-  PREFACE_ON_SITE,
-} from "@/lib/woflv/defaults";
-import { deductionFactorFor, formatArea, toCalcLines } from "@/lib/woflv/format";
+import { COMPANY_NAME, PREFACE_FROM_PLANS, PREFACE_ON_SITE } from "@/lib/woflv/defaults";
+import { emptyProject, normalizeProject } from "@/lib/woflv/project";
+import { OrderSteps } from "@/components/workflow/OrderSteps";
+import { createOfferForOrder } from "@/lib/workflow";
+import { useNavigate } from "@tanstack/react-router";
+import { formatArea, formatNumber, toCalcLines } from "@/lib/woflv/format";
 import { parseWoflvWorkbook } from "@/lib/woflv/parse";
-import { roomArea } from "@/lib/woflv/area";
+import { roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
 import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 
 export const Route = createFileRoute("/_authenticated/auftrag/$id")({
@@ -62,32 +60,6 @@ export const Route = createFileRoute("/_authenticated/auftrag/$id")({
 });
 
 const UI_KEY = "woflv-ui-v1";
-const SIGNATURE_LOCATION = "Hamburg";
-
-function todayGerman() {
-  return new Date().toLocaleDateString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-function emptyProject(): ProjectState {
-  return {
-    info: {
-      objectName: "",
-      address: "",
-      objectDescription: "",
-      prefaceVariant: "onSite",
-      prefaceText: PREFACE_ON_SITE,
-      footerLocation: SIGNATURE_LOCATION,
-      footerDate: todayGerman(),
-    },
-    floors: DEFAULT_FLOOR_NAMES.map((name, index) => ({ id: `floor-${index}`, name })),
-    rooms: [],
-  };
-}
-
 const AREA_LABEL: Record<AreaKind, string> = {
   living: "Wohnfläche",
   usable: "Nutzfläche",
@@ -96,6 +68,13 @@ const AREA_LABEL: Record<AreaKind, string> = {
 
 function Index() {
   const { id: orderId } = Route.useParams();
+  const navigate = useNavigate();
+  async function makeOffer() {
+    const offerId = await createOfferForOrder(orderId, project);
+    if (!offerId) return;
+    setProject((prev) => ({ ...prev, offerId }));
+    void navigate({ to: "/angebot/$id", params: { id: offerId } });
+  }
   const [project, setProject] = useState<ProjectState>(emptyProject);
   const [loaded, setLoaded] = useState(false);
   const { names: deductionNameOptions, factors: deductionNameFactors } = useDeductionNames();
@@ -128,16 +107,7 @@ function Index() {
           toast.error("Auftrag nicht gefunden.");
           return;
         }
-        const stored = data.data as unknown as Partial<ProjectState> | null;
-        const base = emptyProject();
-        const next: ProjectState =
-          stored && stored.info
-            ? {
-                info: { ...base.info, ...stored.info, footerLocation: SIGNATURE_LOCATION },
-                floors: stored.floors?.length ? stored.floors : base.floors,
-                rooms: stored.rooms ?? [],
-              }
-            : base;
+        const next = normalizeProject(data.data);
         setProject(next);
         setLoaded(true);
       });
@@ -150,12 +120,8 @@ function Index() {
     if (!loaded) return;
     setSaveState("saving");
     const timer = setTimeout(async () => {
-      const living = project.rooms
-        .filter((r) => r.areaKind === "living")
-        .reduce((s, r) => s + roomArea(r), 0);
-      const usable = project.rooms
-        .filter((r) => r.areaKind === "usable")
-        .reduce((s, r) => s + roomArea(r), 0);
+      const living = sumAreas(project.rooms.filter((r) => r.areaKind === "living").map(roomArea));
+      const usable = sumAreas(project.rooms.filter((r) => r.areaKind === "usable").map(roomArea));
       const { error } = await supabase
         .from("auftraege")
         .update({
@@ -204,12 +170,8 @@ function Index() {
   }, [floors]);
 
   const totals = useMemo(() => {
-    const living = rooms
-      .filter((room) => room.areaKind === "living")
-      .reduce((sum, room) => sum + roomArea(room), 0);
-    const usable = rooms
-      .filter((room) => room.areaKind === "usable")
-      .reduce((sum, room) => sum + roomArea(room), 0);
+    const living = sumAreas(rooms.filter((room) => room.areaKind === "living").map(roomArea));
+    const usable = sumAreas(rooms.filter((room) => room.areaKind === "usable").map(roomArea));
     return { living, usable };
   }, [rooms]);
 
@@ -224,10 +186,11 @@ function Index() {
       const imported: RoomItem[] = parsed.map((room, index) =>
         newRoom(room, index, floors[0]?.id ?? "floor-0"),
       );
-      const address = file.name.replace(/\.xlsx?$/i, "").trim();
+      const fileAddress = file.name.replace(/\.xlsx?$/i, "").trim();
       setProject((prev) => ({
         ...prev,
-        info: { ...prev.info, address },
+        // Objektadresse aus dem Auftrag behalten, Dateiname nur als Notlösung
+        info: { ...prev.info, address: prev.info.address.trim() ? prev.info.address : fileAddress },
         rooms: imported,
       }));
       setSelected([]);
@@ -387,8 +350,8 @@ function Index() {
   }
 
   function resetAll() {
-    if (!confirm("Alle Räume und Angaben dieses Auftrags verwerfen?")) return;
-    setProject(emptyProject());
+    if (!confirm("Alle importierten Räume und Geschosse verwerfen? Kunden- und Objektdaten bleiben erhalten.")) return;
+    setProject((prev) => ({ ...emptyProject(), info: { ...prev.info }, ...(prev.offerId ? { offerId: prev.offerId } : {}) }));
     setSelected([]);
     toast.success("Auftrag zurückgesetzt.");
   }
@@ -456,6 +419,10 @@ function Index() {
                     : "Wird geladen …"}
             </p>
           </div>
+          <OrderSteps orderId={orderId} offerId={project.offerId} active="berechnung" />
+          {loaded && !project.offerId ? (
+            <Button size="sm" variant="outline" onClick={() => void makeOffer()}>Angebot erstellen</Button>
+          ) : null}
           <OrderStatusBar orderId={orderId} />
           {rooms.length > 0 ? (
             <>
@@ -495,6 +462,16 @@ function Index() {
 
       {rooms.length === 0 ? (
         <main className="no-print mx-auto max-w-3xl px-6 py-20">
+          {info.customerName || info.address ? (
+            <div className="mb-8 rounded-lg border border-border bg-card p-4 text-sm">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Auftrag</div>
+              <div className="mt-2 grid gap-3 md:grid-cols-3">
+                <div><div className="text-xs text-muted-foreground">Auftraggeber</div><div className="whitespace-pre-line">{[info.customerName, info.customerAddress].filter(Boolean).join("\n") || "—"}</div></div>
+                <div><div className="text-xs text-muted-foreground">Objekt</div><div>{info.objectName || "—"}</div><div>{info.address || "—"}</div></div>
+                <div><div className="text-xs text-muted-foreground">Leistung</div><div>{info.orderTitle || "—"}</div></div>
+              </div>
+            </div>
+          ) : null}
           <h2 className="text-3xl font-semibold">Wohn- und Nutzflächenberechnung nach WoFlV</h2>
           <p className="mt-3 text-muted-foreground">
             Laden Sie Ihre Archicad-Rohdaten als Excel-Datei hoch. Räume, Rechenwege und Flächen
@@ -578,6 +555,31 @@ function Index() {
                         value={info.address}
                         placeholder="Josef-Uebele-Straße 45, 86807 Buchloe"
                         onChange={(event) => setInfo("address", event.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="customerName">Auftraggeber</Label>
+                      <Input
+                        id="customerName"
+                        value={info.customerName ?? ""}
+                        onChange={(event) => setInfo("customerName", event.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="customerAddress">Kundenadresse</Label>
+                      <Textarea
+                        id="customerAddress"
+                        rows={2}
+                        value={info.customerAddress ?? ""}
+                        onChange={(event) => setInfo("customerAddress", event.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="orderTitle">Leistung</Label>
+                      <Input
+                        id="orderTitle"
+                        value={info.orderTitle ?? ""}
+                        onChange={(event) => setInfo("orderTitle", event.target.value)}
                       />
                     </div>
                     <div>
@@ -783,6 +785,8 @@ function Index() {
                       const hasDeductions = room.calculationLines.some((line) =>
                         line.trim().startsWith("Abzüge"),
                       );
+                      const breakdown = roomBreakdown(room);
+                      const lineInfo = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
                       return (
                         <tr
                           key={room.id}
@@ -824,8 +828,16 @@ function Index() {
                               }
                             />
                           </td>
-                          <td className="whitespace-nowrap py-1 pr-2 text-right">
-                            {formatArea(roomArea(room))}
+                          <td
+                            className="whitespace-nowrap py-1 pr-2 text-right align-top"
+                            title={toCalcLines(room.calculationLines).map((l) => `${l.prefix} ${l.body}`.trim()).join("\n")}
+                          >
+                            <div className="font-medium">{formatArea(breakdown.area)}</div>
+                            {hasDeductions && !room.terrace ? (
+                              <div className="text-[11px] leading-tight text-muted-foreground" title="Grundfläche − gewichtete Abzüge">
+                                {formatNumber(breakdown.base)} − {formatNumber(breakdown.deductions)}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select
@@ -889,13 +901,21 @@ function Index() {
                                 {toCalcLines(room.calculationLines)
                                   .filter((line) => line.deduction && !line.section)
                                   .map((line) => (
-                                    <div key={line.sourceIndex} className="flex items-center gap-2">
-                                      <span
-                                        className="max-w-[11rem] truncate text-xs text-muted-foreground"
-                                        title={line.body}
-                                      >
-                                        {line.prefix} {line.body}
-                                      </span>
+                                    <div key={line.sourceIndex} className="rounded-md border border-border/70 bg-muted/30 p-1.5">
+                                      <div className="mb-1 flex flex-wrap items-baseline gap-x-2 font-mono text-xs" title="Importierter Rechenweg der Abzugsfläche">
+                                        <span className="text-foreground">{line.body}</span>
+                                        {lineInfo.get(line.sourceIndex) ? (
+                                          <span className="text-muted-foreground">
+                                            = {formatNumber(lineInfo.get(line.sourceIndex)!.value)} m²
+                                            {room.deductionFactors?.[line.sourceIndex]
+                                              ? ` × ${room.deductionFactors[line.sourceIndex]} = ${formatNumber(lineInfo.get(line.sourceIndex)!.value * lineInfo.get(line.sourceIndex)!.factor)} m²`
+                                              : ""}
+                                          </span>
+                                        ) : (
+                                          <span className="text-destructive">nicht lesbar</span>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-2">
                                       <select
                                         className={selectClass}
                                         value={room.deductionNames?.[line.sourceIndex] ?? ""}
@@ -940,6 +960,7 @@ function Index() {
                                         <option value="25 %">25 %</option>
                                         <option value="0 %">0 %</option>
                                       </select>
+                                      </div>
                                     </div>
                                   ))}
                               </div>

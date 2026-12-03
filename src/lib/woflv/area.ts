@@ -1,8 +1,11 @@
 /** Flächenermittlung nach eigener Rechnung:
  *  Jedes Maß wird kaufmännisch auf 2 Nachkommastellen gerundet, dann gerechnet.
- *  Raumfläche = Σ Grundflächen − Σ (Abzugsfläche × Abzugsfaktor).
+ *  Raumfläche = Σ Grundflächen − Σ (Abzugsfläche × Abzugsfaktor), Ergebnis kaufmännisch auf 2 Stellen.
  *  Ausnahme Terrasse: Grundfläche × Raumfaktor, Abzüge entfallen.
- *  Sonst ist der Raum-Anrechnungsfaktor nur Information für den Kunden und wird nicht eingerechnet. */
+ *  Sonst ist der Raum-Anrechnungsfaktor nur Information für den Kunden und wird nicht eingerechnet.
+ *
+ *  Rechenweg-Zeilen werden als echte Formel ausgewertet (Punkt vor Strich, Klammern),
+ *  damit auch Trapeze wie „(2,5 + 3,1) / 2 × 4“ oder „a × b / 2 × c“ richtig gerechnet werden. */
 import type { RoomItem } from "./types";
 
 const pct = (f: string | undefined) => {
@@ -14,48 +17,202 @@ const pct = (f: string | undefined) => {
 export function roundCommercial(value: number, digits = 2): number {
   const f = 10 ** digits;
   const sign = value < 0 ? -1 : 1;
-  return (sign * Math.round(Math.abs(value) * f + 1e-7)) / f;
+  // Gleitkomma-Rauschen (z. B. 1,005 → 1,00499999…) vor dem Runden glätten.
+  const scaled = Number((Math.abs(value) * f).toPrecision(12));
+  return (sign * Math.round(scaled + 1e-9)) / f;
 }
 
-const toNum = (s: string) => Number(s.replace(",", "."));
+/* ---------- Tokenizer für Rechenweg-Zeilen ---------- */
 
-/** Wert einer Rechenweg-Zeile aus den Maßen (a × b [× c] [/ n]), Archicad-Ergebnis nach "=" wird ignoriert. */
-export function lineValue(raw: string): number | null {
-  let line = raw.trim().replace(/^[-+]\s*/, "").replace(/^\d+\s*:\s*/, "");
-  if (line.includes("=")) line = line.slice(0, line.indexOf("="));
-  let divisor = 1;
-  const div = line.match(/\/\s*(\d+(?:[.,]\d+)?)\s*$/);
-  if (div) {
-    divisor = toNum(div[1]!) || 1;
-    line = line.slice(0, div.index);
+export type Token =
+  | { type: "num"; value: number; text: string; start: number; end: number }
+  | { type: "op"; value: "+" | "-" | "*" | "/"; text: string; start: number; end: number }
+  | { type: "paren"; value: "(" | ")"; text: string; start: number; end: number };
+
+/** Zahl aus deutscher oder englischer Schreibweise lesen (1.234,56 · 1234,56 · 4.39). */
+export function parseNumber(text: string): number {
+  let t = text;
+  if (t.includes(",") && t.includes(".")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (t.includes(",")) t = t.replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3}){2,}$/.test(t)) t = t.replace(/\./g, "");
+  return Number(t);
+}
+
+const NUMBER_RE = /\d+(?:[.,]\d+)*/y;
+
+/** Zerlegt die Formel einer Zeile; Einheiten (m, m², cm …) und sonstiger Text werden übersprungen. */
+export function tokenize(formula: string): Token[] {
+  const tokens: Token[] = [];
+  let i = 0;
+  while (i < formula.length) {
+    const ch = formula[i]!;
+    if (/\d/.test(ch)) {
+      NUMBER_RE.lastIndex = i;
+      const m = NUMBER_RE.exec(formula)!;
+      // Hochzahl einer Einheit (m2, cm3) ist keine Maßzahl
+      if (/\p{L}/u.test(formula[i - 1] ?? "")) {
+        i += m[0].length;
+        continue;
+      }
+      tokens.push({ type: "num", value: parseNumber(m[0]), text: m[0], start: i, end: i + m[0].length });
+      i += m[0].length;
+      continue;
+    }
+    const op =
+      ch === "+" ? "+"
+      : ch === "-" || ch === "−" || ch === "–" ? "-"
+      : ch === "*" || ch === "×" || ch === "·" || ((ch === "x" || ch === "X") && !/\p{L}/u.test(formula[i + 1] ?? "") && !/\p{L}/u.test(formula[i - 1] ?? "")) ? "*"
+      : ch === "/" || ch === "÷" || ch === ":" ? "/"
+      : null;
+    if (op) {
+      tokens.push({ type: "op", value: op, text: ch, start: i, end: i + 1 });
+    } else if (ch === "(" || ch === "[") {
+      tokens.push({ type: "paren", value: "(", text: ch, start: i, end: i + 1 });
+    } else if (ch === ")" || ch === "]") {
+      tokens.push({ type: "paren", value: ")", text: ch, start: i, end: i + 1 });
+    }
+    i += 1;
   }
-  const nums = line.match(/\d+(?:[.,]\d+)?/g);
-  if (!nums) return null;
-  return nums.map((n) => roundCommercial(toNum(n))).reduce((a, b) => a * b, 1) / divisor;
+  return tokens;
 }
 
-export interface AreaBreakdown { base: number; deductions: number; area: number; }
+/** Wertet Tokens aus; jede Zahl wird vorher kaufmännisch auf 2 Stellen gerundet. */
+function evaluate(tokens: Token[]): number | null {
+  let pos = 0;
+  const peek = () => tokens[pos];
+  function primary(): number | null {
+    const t = peek();
+    if (!t) return null;
+    if (t.type === "op" && (t.value === "-" || t.value === "+")) {
+      pos += 1;
+      const v = primary();
+      return v === null ? null : t.value === "-" ? -v : v;
+    }
+    if (t.type === "num") {
+      pos += 1;
+      return roundCommercial(t.value);
+    }
+    if (t.type === "paren" && t.value === "(") {
+      pos += 1;
+      const v = sum();
+      if (peek()?.type === "paren" && peek()!.value === ")") pos += 1;
+      return v;
+    }
+    return null;
+  }
+  function product(): number | null {
+    let v = primary();
+    if (v === null) return null;
+    for (;;) {
+      const t = peek();
+      if (t?.type === "op" && (t.value === "*" || t.value === "/")) {
+        pos += 1;
+        const r = primary();
+        if (r === null) return null;
+        if (t.value === "/") {
+          if (r === 0) return null;
+          v /= r;
+        } else v *= r;
+      } else if (t?.type === "num" || (t?.type === "paren" && t.value === "(")) {
+        // „4,39 m 3,40 m“ ohne Operator: als Multiplikation lesen
+        const r = primary();
+        if (r === null) return null;
+        v *= r;
+      } else return v;
+    }
+  }
+  function sum(): number | null {
+    let v = product();
+    if (v === null) return null;
+    for (;;) {
+      const t = peek();
+      if (t?.type === "op" && (t.value === "+" || t.value === "-")) {
+        pos += 1;
+        const r = product();
+        if (r === null) return null;
+        v = t.value === "+" ? v + r : v - r;
+      } else return v;
+    }
+  }
+  const result = sum();
+  if (result === null || pos !== tokens.length || !Number.isFinite(result)) return null;
+  return result;
+}
 
-export function roomBreakdown(room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & { factor?: string; terrace?: boolean }): AreaBreakdown {
+/** Zerlegt eine gespeicherte Zeile in Vorzeichen-Markierung („+ “/„- “) und Formel ohne Archicad-Ergebnis. */
+export function splitLine(raw: string): { marker: "" | "+" | "-"; formula: string } {
+  let line = raw.trim();
+  let marker: "" | "+" | "-" = "";
+  const m = line.match(/^([-+−])\s+/);
+  if (m) {
+    marker = m[1] === "+" ? "+" : "-";
+    line = line.slice(m[0].length);
+  }
+  line = line.replace(/^\d+\s*:\s*/, "");
+  if (line.includes("=")) line = line.slice(0, line.indexOf("=")).trim();
+  return { marker, formula: line };
+}
+
+/** Wert einer Rechenweg-Zeile (ohne Vorzeichen-Markierung), Archicad-Ergebnis nach "=" wird ignoriert. */
+export function lineValue(raw: string): number | null {
+  const { formula } = splitLine(raw);
+  const tokens = tokenize(formula);
+  if (!tokens.some((t) => t.type === "num")) return null;
+  return evaluate(tokens);
+}
+
+export interface LineBreakdown {
+  sourceIndex: number;
+  deduction: boolean;
+  /** Ungewichteter Wert der Zeile (m²). */
+  value: number;
+  /** Anrechnungsfaktor der Abzugszeile (0–1). */
+  factor: number;
+}
+
+export interface AreaBreakdown {
+  base: number;
+  deductions: number;
+  area: number;
+  lines: LineBreakdown[];
+}
+
+export function roomBreakdown(
+  room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & { factor?: string; terrace?: boolean },
+): AreaBreakdown {
   let base = 0;
   let deductions = 0;
   let inDed = false;
-  let parsed = false;
+  let baseParsed = false;
+  const lines: LineBreakdown[] = [];
   room.calculationLines.forEach((raw, i) => {
     const t = raw.trim();
     if (!t) return;
-    if (t.startsWith("Abzüge")) { inDed = true; return; }
-    if (inDed && room.terrace) return;
-    const v = lineValue(t);
+    if (t.startsWith("Abzüge")) {
+      inDed = true;
+      return;
+    }
+    let v = lineValue(t);
     if (v === null) return;
-    parsed = true;
-    if (inDed) deductions += v * pct(room.deductionFactors?.[i]);
-    else base += v;
+    if (!inDed && splitLine(t).marker === "-") v = -v;
+    const factor = inDed ? pct(room.deductionFactors?.[i]) : 1;
+    lines.push({ sourceIndex: i, deduction: inDed, value: v, factor });
+    if (inDed) {
+      if (!room.terrace) deductions += v * factor;
+    } else {
+      baseParsed = true;
+      base += v;
+    }
   });
-  if (!parsed) base = room.rawArea;
+  if (!baseParsed) base = room.rawArea;
   if (room.terrace) base *= pct(room.factor);
   const area = roundCommercial(base - deductions);
-  return { base, deductions, area: Math.max(0, area) };
+  return { base, deductions, area: Math.max(0, area), lines };
 }
 
 export const roomArea = (room: Parameters<typeof roomBreakdown>[0]) => roomBreakdown(room).area;
+
+/** Summe bereits gerundeter Raumflächen (Gleitkomma-sicher). */
+export function sumAreas(values: number[]): number {
+  return roundCommercial(values.reduce((s, v) => s + v, 0));
+}

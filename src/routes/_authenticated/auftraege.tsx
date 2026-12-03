@@ -1,12 +1,13 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell, GlassCard, pageHead } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
+import { NewOrderButton } from "@/components/workflow/NewOrderDialog";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { createOrder, fmtDate, useOrders, type OrderRow } from "@/lib/orders";
+import { fmtDate, useOrders, type OrderRow } from "@/lib/orders";
 import { formatArea } from "@/lib/woflv/format";
 
 export const Route = createFileRoute("/_authenticated/auftraege")({
@@ -15,15 +16,10 @@ export const Route = createFileRoute("/_authenticated/auftraege")({
 });
 
 function OrdersPage() {
-  const navigate = useNavigate();
   const { rows, setRows } = useOrders();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
 
-  async function add(authorized: boolean) {
-    const id = await createOrder(authorized);
-    if (id) void navigate({ to: "/auftrag/$id", params: { id } });
-  }
 
   async function remove(row: OrderRow) {
     if (!confirm(`Auftrag „${row.address || "ohne Adresse"}" wirklich löschen?`)) return;
@@ -47,8 +43,7 @@ function OrdersPage() {
       subtitle={rows ? `${rows.length} gespeichert` : "Wird geladen …"}
       actions={
         <>
-          <Button variant="outline" onClick={() => void add(false)}>+ Testauftrag</Button>
-          <Button onClick={() => void add(true)}>+ Autorisierter Auftrag</Button>
+          <NewOrderButton />
         </>
       }
     >

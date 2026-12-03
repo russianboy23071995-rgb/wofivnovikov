@@ -8,5 +8,10 @@
 - App shell: sidebar (src/components/app/AppShell.tsx) for list pages; editors /auftrag/$id and /rechnung/$id stay full-width; home = /dashboard; design tokens from project 'Pixel Perfect Display' (monochrome glass, Inter/DM Sans); why: user wanted that look + navigator.
 - Documents in private storage bucket `unterlagen`, path <user_id>/<ts>_<name>; why: per-user file archive.
 - User settings (deduction name list) in table user_settings, one row per user, read via src/lib/settings.ts; why: editable in Einstellungen.
-- Room area = Σ base lines − Σ deduction line × its factor, each dimension rounded commercially to 2 decimals first, Archicad '=' results ignored, room factor is display-only (src/lib/woflv/area.ts); why: Archicad rounding errors, user controls deductions.
+- Room area = Σ base lines − Σ deduction line × its factor, each dimension rounded commercially to 2 decimals first, Archicad '=' results ignored, room factor is display-only (src/lib/woflv/area.ts); lines are evaluated as real formulas (brackets, ×/÷ precedence, trapezoids) and checked against an exact BigInt reference in area.fuzz.test.ts; why: Archicad rounding errors, user controls deductions.
 - Deduction names carry a default factor (user_settings.deduction_factors jsonb, name→factor), applied when the name is picked; rooms flagged `terrace` = base × room factor with no deductions; why: user rule for terraces.
+- Workflow Auftrag → Angebot → Berechnung → Rechnung (src/lib/workflow.ts): new orders are created via NewOrderDialog with customer/object data in ProjectState.info, an offer is generated automatically; links live in JSON (auftraege.data.offerId, angebote.data.orderId); why: no schema change needed.
+- First invoice of an order copies the linked offer's positions (without Eventualpositionen, which can be added individually); why: invoice follows offer but may grow.
+- Documents (offer, invoice, WoFlV calculation) paginate via src/components/doc/Paginated.tsx (hidden measurement, table head repeated, keepWithNext for sums/signature); why: long offers pushed stamp over the footer and long floors were clipped.
+- Offer/invoice notes (Anmerkungen + AGB-Kurzfassung) in Invoice.notes, default DEFAULT_OFFER_NOTES, printed on a new page; why: user wants notes/AGB with every offer.
+- Tests: `npx tsx --test src/lib/**/*.test.ts`.

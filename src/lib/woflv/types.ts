@@ -36,10 +36,18 @@ export interface ObjectInfo {
   prefaceText: string;
   footerLocation: string;
   footerDate: string;
+  /** Auftraggeber (Name) für Angebot und Rechnung. */
+  customerName?: string;
+  /** Anschrift des Auftraggebers (mehrzeilig). */
+  customerAddress?: string;
+  /** Leistung / Auftragsbezeichnung, z. B. „Wohnflächenberechnung nach WoFlV“. */
+  orderTitle?: string;
 }
 
 export interface ProjectState {
   info: ObjectInfo;
   floors: FloorItem[];
   rooms: RoomItem[];
+  /** Verknüpftes Angebot (Tabelle angebote). */
+  offerId?: string;
 }

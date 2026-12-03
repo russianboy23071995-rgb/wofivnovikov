@@ -261,12 +261,34 @@
   position: relative;
   width: 21cm;
   height: 29.7cm;
-  padding: 1.6cm 1.4cm 1.55cm 1.4cm;
+  padding: 1.6cm 1.4cm 1.8cm 1.4cm;
   background: #fff;
   font-size: 9pt;
   line-height: 1.35;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Seiteninhalt zwischen Kopf- und Fußzeile; Umbruch übernimmt <Paginated>. */
+.doc-page-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.doc-flow {
+  display: flow-root;
+}
+
+.doc-measure {
+  position: absolute !important;
+  left: -20000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .doc-header {
@@ -635,7 +657,15 @@
 }
 
 /* ===== Rechnung (Layout nach Vorlage) ===== */
-.inv-page { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-size: 9pt; padding: 1.2cm 1.6cm 1.4cm 1.6cm; }
+.inv-page { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-size: 9pt; padding: 1.2cm 1.6cm 2.9cm 1.6cm; }
+.inv-cont { font-size: 8pt; color: #666; margin: 1.5cm 0 0.4cm; }
+.inv-pageno { position: absolute; right: 1.6cm; bottom: 2.3cm; font-size: 7.5pt; color: #666; }
+.inv-subject-line { font-size: 9.5pt; margin-top: 2px; }
+.inv-table .c-title { white-space: pre-wrap; }
+.inv-optional td { color: #555; }
+.inv-optional-note { font-size: 7.5pt; font-style: italic; color: #777; white-space: normal; }
+.inv-note-title h3 { font-size: 11pt; font-weight: 700; margin: 0.1cm 0 0.3cm; }
+.inv-note-title p, .inv-note { margin: 0 0 0.28cm; line-height: 1.45; white-space: pre-wrap; }
 .inv-watermark { position: absolute; left: 50%; top: 36%; width: 8cm; transform: translateX(-50%); opacity: 0.06; pointer-events: none; }
 .inv-logo { position: absolute; right: 1.4cm; top: 0.6cm; width: 3.6cm; }
 .inv-top { display: flex; justify-content: space-between; margin-top: 1.9cm; }
@@ -656,7 +686,7 @@
 .inv-table .c-pos { width: 1.2cm; }
 .inv-table .c-qty { width: 1.8cm; }
 .inv-table .c-num { width: 2.6cm; text-align: right; white-space: nowrap; }
-.inv-text-row td { color: #999; }
+.inv-text-row td { color: #999; white-space: pre-wrap; }
 .inv-sum td { border-bottom: none; padding: 1px 6px; text-align: right; }
 .inv-sum.first td { padding-top: 3px; }
 .inv-sum.it td { font-style: italic; }

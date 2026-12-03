@@ -1,8 +1,9 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { AppShell, GlassCard, KpiCard, pageHead } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
-import { createOrder, fmtDate, invoiceTotal, useOrders } from "@/lib/orders";
+import { NewOrderButton } from "@/components/workflow/NewOrderDialog";
+import { fmtDate, invoiceTotal, useOrders } from "@/lib/orders";
 import { eur } from "@/lib/invoice/invoice";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -11,7 +12,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function DashboardPage() {
-  const navigate = useNavigate();
   const { rows } = useOrders();
   const list = rows ?? [];
   const open = list.filter((r) => r.status !== "closed");
@@ -22,10 +22,6 @@ function DashboardPage() {
     .filter((r) => r.closed_at && new Date(r.closed_at).getFullYear() === year)
     .reduce((s, r) => s + invoiceTotal(r), 0);
 
-  async function add(authorized: boolean) {
-    const id = await createOrder(authorized);
-    if (id) void navigate({ to: "/auftrag/$id", params: { id } });
-  }
 
   return (
     <AppShell
@@ -33,8 +29,7 @@ function DashboardPage() {
       subtitle="Alle Aufträge auf einen Blick"
       actions={
         <>
-          <Button variant="outline" onClick={() => void add(false)}>+ Testauftrag</Button>
-          <Button onClick={() => void add(true)}>+ Autorisierter Auftrag</Button>
+          <NewOrderButton />
         </>
       }
     >

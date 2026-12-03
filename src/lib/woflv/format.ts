@@ -1,6 +1,6 @@
 /** Deutsche Zahlenformatierung und Aufbereitung der Rechenwege. */
 import { BASE_AREA_TITLE, DEDUCTION_SECTION_TITLE } from "./defaults";
-import { roundCommercial } from "./area";
+import { roundCommercial, splitLine, tokenize } from "./area";
 
 export function formatArea(value: number): string {
   return `${roundCommercial(value).toFixed(2).replace(".", ",")} m²`;
@@ -10,12 +10,24 @@ export function formatNumber(value: number): string {
   return roundCommercial(value).toFixed(2).replace(".", ",");
 }
 
-/** Zeigt jede Zahl im Rechenweg mit genau zwei Nachkommastellen an. */
+/** Zeigt jede Maßzahl im Rechenweg mit genau zwei Nachkommastellen an.
+ *  Ganzzahlige Teiler („/ 2“) bleiben ganzzahlig, ein Archicad-Ergebnis nach „=“ wird entfernt. */
 export function roundCalculationText(text: string): string {
-  return text.replace(/(?<![\p{L}\d])\d+(?:,\d+)?(?![\p{L}\d])/gu, (match) => {
-    const value = Number(match.replace(",", "."));
-    return roundCommercial(value).toFixed(2).replace(".", ",");
+  const trimmed = text.trim();
+  const { marker, formula } = splitLine(trimmed);
+  const tokens = tokenize(formula);
+  if (!tokens.some((t) => t.type === "num")) return trimmed;
+  let out = "";
+  let last = 0;
+  tokens.forEach((t, i) => {
+    if (t.type !== "num") return;
+    const prev = tokens[i - 1];
+    const isDivisor = prev?.type === "op" && prev.value === "/" && Number.isInteger(t.value);
+    out += formula.slice(last, t.start) + (isDivisor ? String(t.value) : formatNumber(t.value));
+    last = t.end;
   });
+  out += formula.slice(last);
+  return `${marker ? `${marker} ` : ""}${out.trim()}`;
 }
 
 export interface CalcLine {

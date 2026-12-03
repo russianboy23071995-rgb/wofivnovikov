@@ -40,3 +40,11 @@ test("Ohne Rechenwege kein Titel", () => {
   assert.deepEqual(toCalcLines([]), []);
   assert.deepEqual(toCalcLines(["   ", ""]), []);
 });
+
+test("Anzeige: ganzzahliger Teiler bleibt „/ 2“, Maße mit zwei Stellen", () => {
+  const out = toCalcLines(["0,985 m x 1,4016 m / 2", "+ 4.39 m x 3.4 m", "+ (1,2 m + 2 m) / 2 x 1,5 m"]);
+  assert.deepEqual(
+    out.filter((l) => !l.section).map((l) => `${l.prefix}${l.body}`),
+    ["0,99 m x 1,40 m / 2", "+4,39 m x 3,40 m", "+(1,20 m + 2,00 m) / 2 x 1,50 m"],
+  );
+});

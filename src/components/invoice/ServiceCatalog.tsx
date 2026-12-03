@@ -44,7 +44,7 @@ export function ServiceCatalog({ onPick }: { onPick: (item: InvoiceItem) => void
     <div className="rounded-md border bg-card p-4">
       <div className="mb-3 flex items-center gap-2">
         <h2 className="text-sm font-semibold">Leistungskatalog</h2>
-        <span className="text-xs text-muted-foreground">Klick fügt die Leistung zur Rechnung hinzu</span>
+        <span className="text-xs text-muted-foreground">Klick fügt die Leistung unten hinzu</span>
         <Input className="ml-auto h-8 w-56" placeholder="Suchen …" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <Button size="sm" variant={editing ? "default" : "ghost"} onClick={() => setEditing(!editing)}>
           {editing ? "Fertig" : "Katalog bearbeiten"}

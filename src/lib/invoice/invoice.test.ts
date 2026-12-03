@@ -24,3 +24,10 @@ test("optional selection survives saved document normalization", () => {
   assert.equal(restored.items[0]?.optional, true);
   assert.equal(computeTotals(restored).total, 0);
 });
+test("Cent-Beträge werden kaufmännisch gerundet (Gleitkomma-sicher)", () => {
+  // 1,5 × 0,67 = 1,005 → 1,01 € ; 19 % von 100,50 € = 19,095 → 19,10 €
+  assert.equal(positionTotal({ ...regular, quantity: 1.5, unitPrice: 0.67 }), 1.01);
+  const t = computeTotals({ ...emptyInvoice(null), items: [{ ...regular, quantity: 1, unitPrice: 100.5 }] });
+  assert.equal(t.vat, 19.1);
+  assert.equal(t.total, 119.6);
+});
