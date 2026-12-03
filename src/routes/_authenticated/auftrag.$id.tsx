@@ -29,7 +29,8 @@ import { Textarea } from "@/components/ui/textarea";
 import logoIcon from "@/assets/logo_icon.png.asset.json";
 import { COMPANY_NAME, PREFACE_FROM_PLANS, PREFACE_ON_SITE } from "@/lib/woflv/defaults";
 import { emptyProject, normalizeProject } from "@/lib/woflv/project";
-import { OrderSteps } from "@/components/workflow/OrderSteps";
+import { WorkflowHeader } from "@/components/workflow/WorkflowHeader";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { createOfferForOrder } from "@/lib/workflow";
 import { useNavigate } from "@tanstack/react-router";
 import { formatArea, formatNumber, toCalcLines } from "@/lib/woflv/format";
@@ -401,64 +402,59 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[2560px] items-center gap-4 px-6 py-3">
-          <Button asChild variant="outline" size="sm">
-            <Link to="/dashboard">⌂ Dashboard</Link>
-          </Button>
-          <img src={logoIcon.url} alt="" className="h-9 w-auto" />
-          <div className="mr-auto">
-            <h1 className="text-base font-semibold leading-tight">{COMPANY_NAME}</h1>
-            <p className="text-xs text-muted-foreground">
-              {saveState === "saving"
-                ? "Wird gespeichert …"
-                : saveState === "error"
-                  ? "Speichern fehlgeschlagen"
-                  : loaded
-                    ? "Gespeichert"
-                    : "Wird geladen …"}
-            </p>
-          </div>
-          <OrderSteps orderId={orderId} offerId={project.offerId} active="berechnung" />
-          {loaded && !project.offerId ? (
-            <Button size="sm" variant="outline" onClick={() => void makeOffer()}>Angebot erstellen</Button>
-          ) : null}
-          <OrderStatusBar orderId={orderId} />
-          {rooms.length > 0 ? (
-            <>
-              <div className="hidden text-right text-xs text-muted-foreground md:block">
-                <div>Wohnfläche gesamt: {formatArea(totals.living)}</div>
-                <div>Nutzfläche gesamt: {formatArea(totals.usable)}</div>
-              </div>
-              <Button variant="ghost" onClick={resetAll}>
-                Neu starten
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => updateRef.current?.click()}
-              >
-                Excel aktualisieren
-              </Button>
-              <input
-                ref={updateRef}
-                type="file"
-                accept=".xlsx,.xls"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void handleUpdateFile(file);
-                  event.target.value = "";
-                }}
-              />
-              <Button variant="outline" onClick={() => setShowPreview((value) => !value)}>
-                {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
-              </Button>
-              <Button onClick={handleExport}>PDF erstellen</Button>
-            </>
-          ) : null}
-        </div>
-      </header>
+      <WorkflowHeader
+        title={info.address || info.objectName || "Berechnung"}
+        subtitle={
+          saveState === "saving"
+            ? "Wird gespeichert …"
+            : saveState === "error"
+              ? "Speichern fehlgeschlagen"
+              : loaded
+                ? rooms.length > 0
+                  ? `Gespeichert · Wohnfl. ${formatArea(totals.living)} · Nutzfl. ${formatArea(totals.usable)}`
+                  : "Gespeichert"
+                : "Wird geladen …"
+        }
+        orderId={orderId}
+        offerId={project.offerId}
+        active="berechnung"
+        actions={
+          <>
+            {loaded && !project.offerId ? (
+              <Button size="sm" variant="outline" onClick={() => void makeOffer()}>Angebot erstellen</Button>
+            ) : null}
+            <OrderStatusBar orderId={orderId} />
+            {rooms.length > 0 ? (
+              <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline">Mehr ▾</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled={busy} onSelect={() => updateRef.current?.click()}>Excel aktualisieren</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setShowPreview((value) => !value)}>
+                      {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive" onSelect={resetAll}>Neu starten</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <input
+                  ref={updateRef}
+                  type="file"
+                  accept=".xlsx,.xls"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void handleUpdateFile(file);
+                    event.target.value = "";
+                  }}
+                />
+                <Button size="sm" onClick={handleExport}>PDF erstellen</Button>
+              </>
+            ) : null}
+          </>
+        }
+      />
 
       {rooms.length === 0 ? (
         <main className="no-print mx-auto max-w-3xl px-6 py-20">

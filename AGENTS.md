@@ -15,3 +15,5 @@
 - Documents (offer, invoice, WoFlV calculation) paginate via src/components/doc/Paginated.tsx (hidden measurement, table head repeated, keepWithNext for sums/signature); why: long offers pushed stamp over the footer and long floors were clipped.
 - Offer/invoice notes (Anmerkungen + AGB-Kurzfassung) in Invoice.notes, default DEFAULT_OFFER_NOTES, printed on a new page; why: user wants notes/AGB with every offer.
 - Tests: `npx tsx --test src/lib/**/*.test.ts`.
+- All new orders start as Testauftrag; conversion to a real order (assign_invoice_number) is offered only on the invoice page; why: user decides at invoicing time.
+- Angebot, Berechnung and Rechnung share WorkflowHeader (fixed h-14, steps centred); why: bar must not jump between steps.

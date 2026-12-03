@@ -497,6 +497,35 @@
   margin-top: 0;
 }
 
+/* Rechenwege eine Stufe kleiner als die Titel (Nettoraumfläche, Abzüge, Bezeichnung der Abzugsfläche),
+   damit Titel und Rechnung optisch klar getrennt sind. Die Faktor-Spalte nutzt dieselben Größen,
+   damit die Zeilen auf gleicher Höhe bleiben. */
+.doc-table .calc-line {
+  font-size: 0.88em;
+  line-height: 1.364; /* gleiche Zeilenhöhe wie Titelzeilen (1.2 × 1/0.88) */
+}
+
+.doc-table .calc-line.calc-name {
+  font-size: 1em;
+  line-height: 1.2;
+}
+
+/* Faktor-Spalte: jede Zeile steckt in einem eigenen <span>, daher den Abschnittsabstand
+   wie in der Rechenweg-Spalte setzen (nur der allererste Titel ohne Abstand). */
+.doc-table .col-factor > span > .calc-section {
+  margin-top: 0.2cm;
+}
+
+.doc-table .col-factor > span:first-child > .calc-section {
+  margin-top: 0;
+}
+
+/* Anrechnungsfaktor nie fett. */
+.doc-table td.col-factor,
+.doc-table td.col-factor .calc-section {
+  font-weight: 400;
+}
+
 .doc-sum-row td {
   font-weight: 700;
   font-size: 9pt;

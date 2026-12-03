@@ -107,7 +107,7 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
         {lines.map((line, i) => (
           <span key={i}>
             {line.deduction && !line.section && room.deductionNames?.[line.sourceIndex] ? (
-              <span className="calc-line">{"\u00a0"}</span>
+              <span className="calc-line calc-name">{"\u00a0"}</span>
             ) : null}
             <span className={line.section ? "calc-section" : "calc-line"}>
               <span>

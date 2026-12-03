@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { InvoiceDocument } from "@/components/invoice/InvoiceDocument";
 import { InvoiceEditor, PreviewAside } from "@/components/invoice/InvoiceEditor";
-import { OrderSteps } from "@/components/workflow/OrderSteps";
+import { WorkflowHeader } from "@/components/workflow/WorkflowHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,12 +15,13 @@ import {
   eur,
   itemsFromOffer,
   newItemId,
+  defaultCustomerNumber,
   normalizeInvoice,
   type Invoice,
   type InvoiceItem,
 } from "@/lib/invoice/invoice";
 import { normalizeProject } from "@/lib/woflv/project";
-import { loadOffer, type OfferSummary } from "@/lib/workflow";
+import { authorizeOrder, loadOffer, type OfferSummary } from "@/lib/workflow";
 
 export const Route = createFileRoute("/_authenticated/rechnung/$id")({
   head: () => ({
@@ -43,6 +44,7 @@ function InvoicePage() {
   const [address, setAddress] = useState("");
   const [offer, setOffer] = useState<OfferSummary | null>(null);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
+  const [converting, setConverting] = useState(false);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -101,6 +103,27 @@ function InvoicePage() {
   const t = computeTotals(invoice);
   const numLabel = invoiceNumber ?? "(Testauftrag – keine Nummer)";
 
+  /** Testauftrag → richtiger Auftrag: fortlaufende Rechnungsnummer vergeben (nicht umkehrbar). */
+  async function convert() {
+    if (
+      !confirm(
+        "Testauftrag in einen richtigen Auftrag umwandeln?\n\nEs wird sofort die nächste fortlaufende Rechnungsnummer vergeben. Das kann nicht rückgängig gemacht werden, und der Auftrag kann danach nicht mehr gelöscht werden.",
+      )
+    )
+      return;
+    setConverting(true);
+    const number = await authorizeOrder(id);
+    setConverting(false);
+    if (!number) return;
+    setInvoiceNumber(number);
+    setInvoice((prev) => (prev && !prev.customerNumber ? { ...prev, customerNumber: defaultCustomerNumber(number) } : prev));
+  }
+
+  function printInvoice() {
+    if (!invoiceNumber && !confirm("Testauftrag ohne Rechnungsnummer – trotzdem als Entwurf drucken?")) return;
+    window.print();
+  }
+
   /** Eventualposition aus dem Angebot (mit ihren Erläuterungen) als beauftragte Position anhängen. */
   function addFromOffer(index: number) {
     if (!offer || !invoice) return;
@@ -142,22 +165,40 @@ function InvoicePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="no-print sticky top-0 z-20 border-b bg-card">
-        <div className="mx-auto flex max-w-[2560px] flex-wrap items-center gap-3 px-4 py-2">
-          <Button asChild variant="ghost" size="sm"><Link to="/dashboard">⌂ Dashboard</Link></Button>
-          <div className="font-display text-sm font-semibold">Rechnung {numLabel}</div>
-          <div className="truncate text-xs text-muted-foreground">{address}</div>
-          <OrderSteps orderId={id} offerId={offer?.id} active="rechnung" />
-          <div className="ml-auto text-xs text-muted-foreground">
-            {saving === "saving" ? "Wird gespeichert …" : saving === "saved" ? "Gespeichert" : ""}
-          </div>
-          <div className="text-sm font-semibold">Gesamt: {eur(t.total)}</div>
-          <Button size="sm" onClick={() => window.print()}>PDF erstellen</Button>
-        </div>
-      </header>
+      <WorkflowHeader
+        title={`Rechnung ${invoiceNumber ?? "(Testauftrag)"}`}
+        subtitle={[saving === "saving" ? "Wird gespeichert …" : saving === "saved" ? "Gespeichert" : "", address].filter(Boolean).join(" · ")}
+        orderId={id}
+        offerId={offer?.id}
+        active="rechnung"
+        actions={
+          <>
+            <div className="text-sm font-semibold tabular-nums">{eur(t.total)}</div>
+            {invoiceNumber ? null : (
+              <Button size="sm" variant="outline" disabled={converting} onClick={() => void convert()}>
+                In richtigen Auftrag umwandeln
+              </Button>
+            )}
+            <Button size="sm" onClick={printInvoice}>PDF erstellen</Button>
+          </>
+        }
+      />
 
       <main className="app-main mx-auto flex max-w-[2560px] gap-4 p-4">
         <section className="no-print flex min-w-0 flex-1 flex-col gap-4">
+          {invoiceNumber ? null : (
+            <div className="flex flex-wrap items-center gap-3 rounded-md border border-amber-400/70 bg-amber-50 p-4 text-sm dark:bg-amber-950/20">
+              <div>
+                <div className="font-semibold">Testauftrag – noch keine Rechnungsnummer</div>
+                <div className="text-xs text-muted-foreground">
+                  Wenn die Rechnung gestellt werden soll, wandeln Sie den Auftrag um. Dabei wird die nächste fortlaufende Rechnungsnummer vergeben.
+                </div>
+              </div>
+              <Button className="ml-auto" disabled={converting} onClick={() => void convert()}>
+                {converting ? "Wird vergeben …" : "In richtigen Auftrag umwandeln"}
+              </Button>
+            </div>
+          )}
           <InvoiceEditor
             invoice={invoice}
             onChange={setInvoice}

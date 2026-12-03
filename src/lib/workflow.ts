@@ -15,7 +15,6 @@ export interface NewOrderInput {
   objectName: string;
   orderTitle: string;
   prefaceVariant: "onSite" | "fromPlans";
-  authorized: boolean;
 }
 
 export function offerNumberFrom(existing: string[], year = new Date().getFullYear()): string {
@@ -104,11 +103,6 @@ export async function createOrderWithOffer(input: NewOrderInput): Promise<{ orde
     toast.error("Auftrag konnte nicht angelegt werden.");
     return null;
   }
-  if (input.authorized) {
-    const res = await supabase.rpc("assign_invoice_number", { _auftrag_id: data.id });
-    if (res.error) toast.error("Rechnungsnummer konnte nicht vergeben werden.");
-    else toast.success(`Rechnungsnummer ${res.data} vergeben.`);
-  }
   const offerId = await createOfferForOrder(data.id, project);
   return { orderId: data.id, offerId };
 }
@@ -128,4 +122,15 @@ export async function loadOffer(offerId: string): Promise<OfferSummary | null> {
   const { data } = await supabase.from("angebote").select("id,offer_number,data").eq("id", offerId).maybeSingle();
   if (!data) return null;
   return { id: data.id, number: data.offer_number, invoice: normalizeInvoice(data.data, null) };
+}
+
+/** Testauftrag in einen richtigen Auftrag umwandeln: vergibt die fortlaufende Rechnungsnummer (nicht umkehrbar). */
+export async function authorizeOrder(orderId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("assign_invoice_number", { _auftrag_id: orderId });
+  if (error || !data) {
+    toast.error("Rechnungsnummer konnte nicht vergeben werden.");
+    return null;
+  }
+  toast.success(`Rechnungsnummer ${data} vergeben.`);
+  return String(data);
 }

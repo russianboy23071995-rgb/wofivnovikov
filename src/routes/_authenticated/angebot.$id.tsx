@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { InvoiceDocument } from "@/components/invoice/InvoiceDocument";
 import { InvoiceEditor, PreviewAside } from "@/components/invoice/InvoiceEditor";
-import { OrderSteps } from "@/components/workflow/OrderSteps";
+import { WorkflowHeader } from "@/components/workflow/WorkflowHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,23 +70,23 @@ function OfferPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="no-print sticky top-0 z-20 border-b bg-card">
-        <div className="mx-auto flex max-w-[2560px] flex-wrap items-center gap-3 px-4 py-2">
-          <Button asChild variant="ghost" size="sm"><Link to="/dashboard">⌂ Dashboard</Link></Button>
-          {invoice.orderId ? null : <Button asChild variant="ghost" size="sm"><Link to="/anschreiben">← Anschreiben</Link></Button>}
-          <div className="font-display text-sm font-semibold">Angebot {numLabel}</div>
-          <div className="truncate text-xs text-muted-foreground">{invoice.recipientName}</div>
-          <OrderSteps orderId={invoice.orderId} offerId={id} active="angebot" />
-          <div className="ml-auto text-xs text-muted-foreground">
-            {saving === "saving" ? "Wird gespeichert …" : saving === "saved" ? "Gespeichert" : ""}
-          </div>
-          <div className="text-sm font-semibold">Gesamt: {eur(t.total)}</div>
-          <Button size="sm" onClick={() => window.print()}>PDF erstellen</Button>
-          {invoice.orderId ? (
-            <Button asChild size="sm" variant="outline"><Link to="/auftrag/$id" params={{ id: invoice.orderId }}>Weiter zur Berechnung →</Link></Button>
-          ) : null}
-        </div>
-      </header>
+      <WorkflowHeader
+        title={`Angebot ${numLabel}`}
+        subtitle={[saving === "saving" ? "Wird gespeichert …" : saving === "saved" ? "Gespeichert" : "", invoice.recipientName].filter(Boolean).join(" · ")}
+        orderId={invoice.orderId}
+        offerId={id}
+        active="angebot"
+        back={invoice.orderId ? null : <Button asChild variant="ghost" size="sm"><Link to="/anschreiben">← Anschreiben</Link></Button>}
+        actions={
+          <>
+            <div className="text-sm font-semibold tabular-nums">{eur(t.total)}</div>
+            <Button size="sm" onClick={() => window.print()}>PDF erstellen</Button>
+            {invoice.orderId ? (
+              <Button asChild size="sm" variant="outline"><Link to="/auftrag/$id" params={{ id: invoice.orderId }}>Weiter →</Link></Button>
+            ) : null}
+          </>
+        }
+      />
 
       <main className="app-main mx-auto flex max-w-[2560px] gap-4 p-4">
         <section className="no-print flex min-w-0 flex-1 flex-col gap-4">

@@ -15,7 +15,6 @@ const EMPTY: NewOrderInput = {
   objectName: "",
   orderTitle: "Wohn- und Nutzflächenberechnung nach WoFlV",
   prefaceVariant: "onSite",
-  authorized: true,
 };
 
 /** Schritt 1: Auftrag mit Kunde, Objekt und Leistung anlegen – danach öffnet sich das Angebot. */
@@ -27,7 +26,6 @@ export function NewOrderButton({ label = "+ Neuer Auftrag" }: { label?: string }
   const set = (p: Partial<NewOrderInput>) => setForm((f) => ({ ...f, ...p }));
 
   async function submit() {
-    if (form.authorized && !confirm("Autorisierter Auftrag: Es wird sofort eine fortlaufende Rechnungsnummer vergeben. Fortfahren?")) return;
     setBusy(true);
     const res = await createOrderWithOffer(form);
     setBusy(false);
@@ -84,10 +82,9 @@ export function NewOrderButton({ label = "+ Neuer Auftrag" }: { label?: string }
             </div>
           </div>
           <DialogFooter className="items-center gap-3 sm:justify-between">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={!form.authorized} onChange={(e) => set({ authorized: !e.target.checked })} />
-              nur Testauftrag (keine Rechnungsnummer)
-            </label>
+            <p className="text-xs text-muted-foreground">
+              Wird als Testauftrag angelegt. Die Rechnungsnummer vergeben Sie erst beim Erstellen der Rechnung.
+            </p>
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => setOpen(false)}>Abbrechen</Button>
               <Button disabled={busy} onClick={() => void submit()}>{busy ? "Wird angelegt …" : "Auftrag anlegen → Angebot"}</Button>
