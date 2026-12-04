@@ -656,7 +656,7 @@
 .rk-st .rr td { font-size: 11px; color: #444; padding-top: 4px; padding-bottom: 4px; }
 .rk-st .rr td:first-child { padding-left: 46px; }
 .rk-st .rr.none td:first-child { font-style: italic; color: #5e5e5e; }
-.rk-signoff { margin-top: 30px; display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; }
+.rk-signoff { margin-top: 30px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 11.5px; }
 
 /* Geschoss-Farben für die Arbeitsfläche */
 .tint-1 { --tint: oklch(0.62 0.17 255); }  /* Blau */

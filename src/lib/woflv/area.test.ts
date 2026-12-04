@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { roomArea, lineValue, roundCommercial } from "./area";
+import { roomArea, roomFactor, lineValue, roundCommercial } from "./area";
 
 const buero = {
   rawArea: 16.96, factor: "100 %" as const,
@@ -94,4 +94,10 @@ test("Anrechnungsfaktor je Teilfläche: fehlt = 100 %, sonst gewichtet", () => {
   assert.equal(roomArea(room), 9);
   assert.equal(roomArea({ ...room, partFactors: { 1: "50 %" as const } }), 8);
   assert.equal(roomArea({ ...room, partFactors: { 0: "0 %" as const, 1: "100 %" as const } }), 1);
+});
+
+test("Raumfaktor wirkt nur bei Terrassen, sonst 100 %", () => {
+  assert.equal(roomFactor({ terrace: false, factor: "50 %" }), "100 %");
+  assert.equal(roomFactor({ factor: "50 %" }), "100 %");
+  assert.equal(roomFactor({ terrace: true, factor: "50 %" }), "50 %");
 });

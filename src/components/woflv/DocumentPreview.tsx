@@ -17,7 +17,7 @@ import {
   toCalcLines,
   toPrefaceBlocks,
 } from "@/lib/woflv/format";
-import { roomArea, sumAreas } from "@/lib/woflv/area";
+import { roomArea, roomFactor, sumAreas } from "@/lib/woflv/area";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
@@ -80,7 +80,7 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
         )}
       </td>
       <td className="col-factor">
-        {room.calculationLines.length === 0 ? room.factor.replace(" ", "") : null}
+        {room.calculationLines.length === 0 ? roomFactor(room).replace(" ", "") : null}
         {lines.map((line, i) => (
           <span key={i}>
             {line.deduction && !line.section && room.deductionNames?.[line.sourceIndex] ? (
@@ -89,7 +89,7 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
             <span className={line.section ? "calc-section" : "calc-line"}>
               <span>
                 {i === 0
-                  ? room.factor.replace(" ", "")
+                  ? roomFactor(room).replace(" ", "")
                   : line.deduction && !line.section
                     ? deductionFactorFor(room.deductionFactors, line.sourceIndex).replace(" ", "")
                     : showPartFactors && !line.section

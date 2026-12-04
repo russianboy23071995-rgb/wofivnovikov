@@ -282,6 +282,11 @@ function Index() {
     if ("floorId" in patch) confirmed.floor = true;
     if ("areaKind" in patch) confirmed.kind = true;
     if ("factor" in patch) confirmed.factor = true;
+    // Raumfaktor gilt nur für Terrassen: ein- oder ausschalten verlangt neue Wahl bzw. setzt 100 %
+    if ("terrace" in patch && !("factor" in patch) && !!patch.terrace !== !!room.terrace) {
+      confirmed.factor = false;
+      return { ...room, ...patch, factor: "100 %", confirmed };
+    }
     return { ...room, ...patch, confirmed };
   }
 
@@ -309,7 +314,7 @@ function Index() {
     const missing: string[] = [];
     if (!room.confirmed?.floor) missing.push("Geschoss");
     if (!room.confirmed?.kind) missing.push("Art");
-    if (!room.confirmed?.factor) missing.push("Faktor");
+    if (room.terrace && !room.confirmed?.factor) missing.push("Faktor");
     const dedLines = toCalcLines(room.calculationLines, room.measureDigits).filter((l) => l.deduction && !l.section);
     if (!room.terrace && dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
       missing.push("Abzüge nach WoFlV");
@@ -930,21 +935,23 @@ function Index() {
                               <option value="usable">{AREA_LABEL.usable}</option>
                               <option value="none">{AREA_LABEL.none}</option>
                             </select>
-                            {room.cad && !(room.confirmed?.kind && room.confirmed?.factor) ? (
+                            {room.cad && !room.confirmed?.kind ? (
                               <button
                                 type="button"
                                 className="mt-1 block text-left text-xs text-primary underline-offset-2 hover:underline"
-                                title="Flächenart und Faktor wie von Novikov CAD vorgeschlagen bestätigen"
-                                onClick={() => updateRoom(room.id, { areaKind: room.areaKind, factor: room.factor })}
+                                title="Flächenart wie von Novikov CAD vorgeschlagen bestätigen"
+                                onClick={() => updateRoom(room.id, { areaKind: room.areaKind })}
                               >
-                                CAD-Vorschlag: {AREA_LABEL[room.areaKind]} · {room.factor} übernehmen
+                                CAD-Vorschlag: {AREA_LABEL[room.areaKind]} übernehmen
                               </button>
                             ) : null}
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select
-                              className={`${selectClass} ${room.confirmed?.factor ? "" : missingClass}`}
-                              value={room.confirmed?.factor ? room.factor : ""}
+                              className={`${selectClass} ${!room.terrace || room.confirmed?.factor ? "" : missingClass}`}
+                              value={!room.terrace ? "100 %" : room.confirmed?.factor ? room.factor : ""}
+                              disabled={!room.terrace}
+                              title={room.terrace ? "Terrasse: Grundfläche × Faktor" : "Raumfaktor gilt nur für Terrassen; sonst 100 %"}
                               onChange={(event) =>
                                 updateRoom(room.id, { factor: event.target.value as Factor })
                               }
