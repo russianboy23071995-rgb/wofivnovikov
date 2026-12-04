@@ -4,7 +4,7 @@
  *  gewohnten Rechenweg-Zeilen (gleiche Schreibweise wie beim Excel-Import), damit Rechnung,
  *  Bearbeitung und PDF unverändert weiterlaufen. Die Geometrie bleibt am Raum (`cad`) für die Skizze.
  *
- *  Die App rechnet selbst nach (area.ts, Maße auf 2 Stellen). Die Zahlen der CAD dienen nur als
+ *  Die App rechnet selbst nach (area.ts; Maße aus der CAD auf 3 Stellen, damit 4,38⁵ erhalten bleibt). Die Zahlen der CAD dienen nur als
  *  Gegenprobe; Abweichungen werden gemeldet (Schnittstellen-Entscheidung E3). */
 
 import { z } from "zod";
@@ -264,6 +264,8 @@ export function roomFromCad(room: FileRoom, floorId: string | undefined): Parsed
     factor: factorFromPercent(room.roomFactor * 100) ?? "100 %",
     deductionFactors,
     deductionNames,
+    // Halbe Zentimeter aus der CAD bleiben erhalten (Nutzerentscheidung 04.12.2026)
+    measureDigits: 3,
     cad: {
       sourceId: room.id,
       frameAngleDeg: room.frameAngleDeg,
@@ -343,6 +345,7 @@ export function readWoflvJson(text: string, existingFloors: FloorItem[]): CadImp
       calculationLines: item.calculationLines,
       rawArea: item.rawArea,
       deductionFactors: item.deductionFactors ?? {},
+      measureDigits: 3,
     });
     const cad = roundCommercial(room.result);
     if (Math.abs(app - cad) > 0.005)

@@ -17,4 +17,4 @@
 - Tests: `npx tsx --test src/lib/**/*.test.ts`.
 - All new orders start as Testauftrag; conversion to a real order (assign_invoice_number) is offered only on the invoice page; why: user decides at invoicing time.
 - Angebot, Berechnung and Rechnung share WorkflowHeader (fixed h-14, steps centred); why: bar must not jump between steps.
-- Novikov CAD import `.woflv.json` (format novikov.woflv v1, src/lib/woflv/cad-import.ts) turns parts/deductions into the same calc lines as Excel, keeps geometry on RoomItem.cad for sketches, floors matched by name; CAD numbers are only a cross-check (deviation toast); why: one calculation path, CAD spec docs/WOFLV_SCHNITTSTELLE.md in novikov-architect-s-compass.
+- Novikov CAD import `.woflv.json` (format novikov.woflv v1, src/lib/woflv/cad-import.ts) turns parts/deductions into the same calc lines as Excel, keeps geometry on RoomItem.cad for sketches, floors matched by name; CAD rooms set measureDigits 3 (half centimetres kept, Excel rooms stay at 2); CAD numbers are only a cross-check (deviation toast); why: one calculation path, CAD spec docs/WOFLV_SCHNITTSTELLE.md in novikov-architect-s-compass.

@@ -15,6 +15,7 @@ export interface ParsedRoom {
   deductionFactors?: RoomItem["deductionFactors"];
   deductionNames?: RoomItem["deductionNames"];
   cad?: CadRoomGeometry;
+  measureDigits?: 2 | 3;
 }
 
 const COL_LABEL = 0;

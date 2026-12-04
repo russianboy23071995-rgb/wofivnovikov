@@ -70,6 +70,9 @@ export interface RoomItem {
   terrace?: boolean;
   /** Vom Nutzer bewusst gesetzte Felder (Pflicht vor dem Export). */
   confirmed?: { floor?: boolean; kind?: boolean; factor?: boolean };
+  /** Nachkommastellen, auf die jedes Maß vor dem Rechnen gerundet wird (Standard 2).
+   *  Räume aus Novikov CAD: 3, damit halbe Zentimeter (4,38⁵) erhalten bleiben. */
+  measureDigits?: 2 | 3;
   /** Nur bei Import aus Novikov CAD (`.woflv.json`). */
   cad?: CadRoomGeometry;
 }

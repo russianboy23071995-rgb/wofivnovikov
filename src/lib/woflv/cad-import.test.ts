@@ -11,6 +11,7 @@ import {
 import { roomArea, sumAreas } from "./area";
 import { newRoom } from "./merge";
 import { emptyProject } from "./project";
+import { toCalcLines } from "./format";
 
 const fixture = readFileSync(
   new URL("./fixtures/musterberechnung.woflv.json", import.meta.url),
@@ -101,22 +102,39 @@ test("Dreieck als a × b / 2", () => {
   assert.deepEqual(r2.calculationLines, ["5,2 m x 4,1 m", "+ 1,2 m x 4,1 m / 2"]);
 });
 
-test("Eigene Rechnung: Summen der Musterberechnung, Abweichung nur bei halben Zentimetern", () => {
+test("Eigene Rechnung mit 3 Stellen: Summen der Musterberechnung wie in der CAD", () => {
   const result = readWoflvJson(fixture, baseFloors);
   const rooms = result.rooms.map((r, i) => newRoom(r, i, "floor-0"));
+  assert.ok(rooms.every((r) => r.measureDigits === 3));
   const areas = Object.fromEntries(rooms.map((r) => [r.number, roomArea(r)]));
   assert.deepEqual(areas, {
     "R-001": 20.7,
     "R-002": 23.78,
     "R-003": 18,
-    "R-004": 15.18,
+    "R-004": 15.17,
     "R-005": 4.8,
   });
-  // R-004: 4,385 wird nach App-Regel auf 4,39 gerundet → 15,18 statt 15,17 (CAD) – wird gemeldet
-  assert.deepEqual(result.deviations, [
-    { number: "R-004", name: "Wohnen / Essen", app: 15.18, cad: 15.17 },
-  ]);
+  assert.deepEqual(result.deviations, []);
+  assert.equal(sumAreas(rooms.filter((r) => r.areaKind === "living").map(roomArea)), 38.95);
   assert.equal(sumAreas(rooms.filter((r) => r.areaKind === "usable").map(roomArea)), 43.5);
+});
+
+test("Abweichung zur CAD wird gemeldet", () => {
+  const doc = JSON.parse(fixture);
+  doc.rooms[3].result = 15.3;
+  const result = readWoflvJson(JSON.stringify(doc), baseFloors);
+  assert.deepEqual(result.deviations, [
+    { number: "R-004", name: "Wohnen / Essen", app: 15.17, cad: 15.3 },
+  ]);
+});
+
+test("Anzeige im Rechenweg: dritte Stelle nur bei halben Zentimetern", () => {
+  const r4 = readWoflvJson(fixture, baseFloors).rooms[3]!;
+  const bodies = toCalcLines(r4.calculationLines, r4.measureDigits).map((l) => l.body);
+  assert.ok(bodies.includes("4,385 m x 3,40 m"));
+  assert.ok(bodies.includes("2,10 m x 1,90 m"));
+  // Excel-Räume bleiben bei 2 Stellen
+  assert.ok(toCalcLines(["4,385 m x 3,4 m"]).some((l) => l.body === "4,39 m x 3,40 m"));
 });
 
 test("Neuer Raum aus der CAD: Geschoss gesetzt, Art und Faktor noch zu bestätigen", () => {

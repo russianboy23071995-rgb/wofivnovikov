@@ -12,6 +12,7 @@ export function newRoom(room: ParsedRoom, index: number, floorId: string): RoomI
     areaKind: room.areaKind ?? "living",
     factor: room.factor ?? "100 %",
     deductionFactor: "100 %",
+    ...(room.measureDigits ? { measureDigits: room.measureDigits } : {}),
     ...(room.deductionFactors ? { deductionFactors: room.deductionFactors } : {}),
     ...(room.deductionNames ? { deductionNames: room.deductionNames } : {}),
     // Geschoss kommt aus der CAD und gilt als gesetzt; Flächenart und Faktor bestätigt der Nutzer (E2).
@@ -41,7 +42,12 @@ export function mergeRooms(old: RoomItem[], parsed: ParsedRoom[], defaultFloor: 
       Math.abs(prev.rawArea - p.rawArea) < 0.00005
     ) {
       kept.push(prev.id);
-      return { ...prev, name: p.name, ...(p.cad ? { cad: p.cad } : {}) };
+      return {
+        ...prev,
+        name: p.name,
+        ...(p.cad ? { cad: p.cad } : {}),
+        ...(p.measureDigits ? { measureDigits: p.measureDigits } : {}),
+      };
     }
     const fresh = newRoom(p, index, prev?.floorId ?? defaultFloor);
     (prev ? changed : added).push(fresh.id);

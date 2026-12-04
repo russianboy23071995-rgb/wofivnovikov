@@ -20,8 +20,8 @@ import {
 import { roomArea, sumAreas } from "@/lib/woflv/area";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
 
-const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean }) =>
-  toCalcLines(room.calculationLines).filter(
+const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean; measureDigits?: 2 | 3 }) =>
+  toCalcLines(room.calculationLines, room.measureDigits).filter(
     (l) => !room.terrace || !(l.deduction || (l.section && !l.base)),
   );
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";

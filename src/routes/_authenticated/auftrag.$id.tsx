@@ -307,7 +307,7 @@ function Index() {
     if (!room.confirmed?.floor) missing.push("Geschoss");
     if (!room.confirmed?.kind) missing.push("Art");
     if (!room.confirmed?.factor) missing.push("Faktor");
-    const dedLines = toCalcLines(room.calculationLines).filter((l) => l.deduction && !l.section);
+    const dedLines = toCalcLines(room.calculationLines, room.measureDigits).filter((l) => l.deduction && !l.section);
     if (!room.terrace && dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
       missing.push("Abzüge nach WoFlV");
     }
@@ -867,7 +867,7 @@ function Index() {
                           </td>
                           <td
                             className="whitespace-nowrap py-1 pr-2 text-right align-top"
-                            title={toCalcLines(room.calculationLines).map((l) => `${l.prefix} ${l.body}`.trim()).join("\n")}
+                            title={toCalcLines(room.calculationLines, room.measureDigits).map((l) => `${l.prefix} ${l.body}`.trim()).join("\n")}
                           >
                             <div className="font-medium">{formatArea(breakdown.area)}</div>
                             {hasDeductions && !room.terrace ? (
@@ -935,7 +935,7 @@ function Index() {
                               <span className="block text-center text-xs text-muted-foreground">Terrasse: Grundfläche × Faktor</span>
                             ) : hasDeductions ? (
                               <div className="flex flex-col gap-1">
-                                {toCalcLines(room.calculationLines)
+                                {toCalcLines(room.calculationLines, room.measureDigits)
                                   .filter((line) => line.deduction && !line.section)
                                   .map((line) => (
                                     <div key={line.sourceIndex} className="rounded-md border border-border/70 bg-muted/30 p-1.5">
