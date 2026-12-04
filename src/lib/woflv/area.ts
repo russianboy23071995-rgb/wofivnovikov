@@ -222,3 +222,8 @@ export const roomArea = (room: Parameters<typeof roomBreakdown>[0]) => roomBreak
 export function sumAreas(values: number[]): number {
   return roundCommercial(values.reduce((s, v) => s + v, 0));
 }
+
+/** Raumfaktor zur Anzeige: wirkt nur bei Terrassen, sonst immer 100 %. */
+export function roomFactor(room: Pick<RoomItem, "terrace" | "factor">): string {
+  return room.terrace ? room.factor : "100 %";
+}
