@@ -85,6 +85,30 @@ export const Route = createFileRoute("/_authenticated/auftrag/$id")({
 });
 
 const UI_KEY = "woflv-ui-v1";
+
+/** Verstellbare Spalten der Raumübersicht (px); die letzte Spalte „Abzugsflächen“ füllt den Rest. */
+const COLS = {
+  nr: { label: "Nr.", width: 64, min: 48, max: 160 },
+  bez: { label: "Bezeichnung", width: 170, min: 90, max: 600 },
+  netto: { label: "Netto-Grundfläche", width: 232, min: 140, max: 520 },
+  flaeche: { label: "Fläche", width: 96, min: 70, max: 200 },
+  geschoss: { label: "Geschoss", width: 128, min: 80, max: 320 },
+  art: { label: "Art", width: 120, min: 70, max: 320 },
+  faktor: { label: "Faktor", width: 96, min: 72, max: 200 },
+} as const;
+type ColKey = keyof typeof COLS;
+const DEFAULT_COL_WIDTHS = Object.fromEntries(
+  Object.entries(COLS).map(([k, c]) => [k, c.width]),
+) as Record<ColKey, number>;
+const ABZUG_MIN = 300;
+
+function readUi(): { previewWidth?: number; colWidths?: Partial<Record<ColKey, number>> } | null {
+  try {
+    return typeof window === "undefined" ? null : JSON.parse(localStorage.getItem(UI_KEY) ?? "null");
+  } catch {
+    return null; // beschädigter Speicherstand wird ignoriert
+  }
+}
 const AREA_LABEL: Record<AreaKind, string> = {
   living: "Wohnfläche",
   usable: "Nutzfläche",
@@ -114,8 +138,20 @@ function Index() {
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [dropFloor, setDropFloor] = useState<string | null>(null);
-  const [previewWidth, setPreviewWidth] = useState(416);
-  const [colWidths, setColWidths] = useState({ bez: 170, art: 120 });
+  // Gespeicherte Breiten schon beim ersten Rendern lesen, damit sie nicht von den Standardwerten überschrieben werden
+  const [previewWidth, setPreviewWidth] = useState(() => {
+    const w = readUi()?.previewWidth;
+    return typeof w === "number" ? Math.min(1100, Math.max(280, w)) : 416;
+  });
+  const [colWidths, setColWidths] = useState<Record<ColKey, number>>(() => {
+    const next = { ...DEFAULT_COL_WIDTHS };
+    const saved = readUi()?.colWidths;
+    (Object.keys(COLS) as ColKey[]).forEach((k) => {
+      const v = saved?.[k];
+      if (typeof v === "number") next[k] = Math.min(COLS[k].max, Math.max(COLS[k].min, v));
+    });
+    return next;
+  });
   const fileRef = useRef<HTMLInputElement>(null);
   const updateRef = useRef<HTMLInputElement>(null);
 
@@ -166,23 +202,10 @@ function Index() {
 
   useEffect(() => {
     try {
-      const ui = JSON.parse(localStorage.getItem(UI_KEY) ?? "null") as {
-        previewWidth?: number;
-        colWidths?: { bez?: number; art?: number };
-      };
-      if (ui?.previewWidth) setPreviewWidth(Math.min(1100, Math.max(280, ui.previewWidth)));
-      if (ui?.colWidths)
-        setColWidths((prev) => ({
-          bez: Math.min(600, Math.max(90, ui.colWidths?.bez ?? prev.bez)),
-          art: Math.min(320, Math.max(70, ui.colWidths?.art ?? prev.art)),
-        }));
+      localStorage.setItem(UI_KEY, JSON.stringify({ previewWidth, colWidths }));
     } catch {
-      /* beschädigter Speicherstand wird ignoriert */
+      /* Speicher nicht verfügbar: Breiten gelten nur bis zum Neuladen */
     }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem(UI_KEY, JSON.stringify({ previewWidth, colWidths }));
   }, [previewWidth, colWidths]);
 
   const { info, floors, rooms } = project;
@@ -448,13 +471,12 @@ function Index() {
     window.addEventListener("pointerup", onUp);
   };
 
-  const startColResize = (key: "bez" | "art") => (event: ReactPointerEvent) => {
+  const startColResize = (key: ColKey) => (event: ReactPointerEvent) => {
     event.preventDefault();
     event.stopPropagation();
     const startX = event.clientX;
     const start = colWidths[key];
-    const min = key === "bez" ? 90 : 70;
-    const max = key === "bez" ? 600 : 320;
+    const { min, max } = COLS[key];
     const onMove = (move: PointerEvent) => {
       const next = Math.min(max, Math.max(min, start + (move.clientX - startX)));
       setColWidths((prev) => ({ ...prev, [key]: next }));
@@ -812,43 +834,31 @@ function Index() {
               </p>
 
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[1040px] text-sm">
+                <table
+                  className="w-full table-fixed text-sm"
+                  style={{ minWidth: 32 + Object.values(colWidths).reduce((a, b) => a + b, 0) + ABZUG_MIN }}
+                >
                   <colgroup>
                     <col className="w-8" />
-                    <col className="w-14" />
-                    <col style={{ width: colWidths.bez }} />
-                    <col className="w-[14.5rem]" />
-                    <col className="w-24" />
-                    <col className="w-32" />
-                    <col style={{ width: colWidths.art }} />
-                    <col className="w-24" />
+                    {(Object.keys(COLS) as ColKey[]).map((k) => (
+                      <col key={k} style={{ width: colWidths[k] }} />
+                    ))}
                     <col />
                   </colgroup>
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                       <th className="py-2 pr-2 pl-2 w-8" />
-                      <th className="py-2 pr-2">Nr.</th>
-
-                      <th className="relative py-2 pr-2">
-                        Bezeichnung
-                        <span
-                          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize"
-                          onPointerDown={startColResize("bez")}
-                          title="Spaltenbreite ziehen"
-                        />
-                      </th>
-                      <th className="py-2 pr-2">Netto-Grundfläche</th>
-                      <th className="py-2 pr-2 text-right">Fläche</th>
-                      <th className="py-2 pr-2">Geschoss</th>
-                      <th className="relative py-2 pr-2">
-                        Art
-                        <span
-                          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize"
-                          onPointerDown={startColResize("art")}
-                          title="Spaltenbreite ziehen"
-                        />
-                      </th>
-                      <th className="py-2 pr-2">Faktor</th>
+                      {(Object.keys(COLS) as ColKey[]).map((k) => (
+                        <th key={k} className={cn("relative py-2 pr-2", k === "flaeche" && "text-right")}>
+                          {COLS[k].label}
+                          <span
+                            className="absolute top-0 -right-1 z-10 h-full w-2 cursor-col-resize border-r-2 border-transparent hover:border-primary/60"
+                            onPointerDown={startColResize(k)}
+                            onDoubleClick={() => setColWidths((prev) => ({ ...prev, [k]: COLS[k].width }))}
+                            title="Spaltenbreite ziehen · Doppelklick: Standardbreite"
+                          />
+                        </th>
+                      ))}
                       <th className="py-2 pr-2">Abzugsflächen nach WoFlV</th>
                     </tr>
                   </thead>
