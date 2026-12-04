@@ -12,7 +12,6 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
 import { RoomSketch } from "@/components/woflv/RoomSketch";
@@ -40,6 +39,8 @@ import { parseWoflvWorkbook, type ParsedRoom } from "@/lib/woflv/parse";
 import { applyCadInfo, CadImportError, isWoflvJsonFile, readWoflvJson, type CadImportResult } from "@/lib/woflv/cad-import";
 import { roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
 import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
+
+const FACTOR_OPTIONS: Factor[] = ["100 %", "75 %", "50 %", "25 %", "0 %"];
 
 export const Route = createFileRoute("/_authenticated/auftrag/$id")({
   head: () => ({
@@ -285,7 +286,7 @@ function Index() {
     // Raumfaktor gilt nur für Terrassen: ein- oder ausschalten verlangt neue Wahl bzw. setzt 100 %
     if ("terrace" in patch && !("factor" in patch) && !!patch.terrace !== !!room.terrace) {
       confirmed.factor = false;
-      return { ...room, ...patch, factor: "100 %", confirmed };
+      return { ...room, ...patch, factor: "100 %", factorChanged: false, confirmed };
     }
     return { ...room, ...patch, confirmed };
   }
@@ -947,22 +948,54 @@ function Index() {
                             ) : null}
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
-                            <select
-                              className={`${selectClass} ${!room.terrace || room.confirmed?.factor ? "" : missingClass}`}
-                              value={!room.terrace ? "100 %" : room.confirmed?.factor ? room.factor : ""}
-                              disabled={!room.terrace}
-                              title={room.terrace ? "Terrasse: Grundfläche × Faktor" : "Raumfaktor gilt nur für Terrassen; sonst 100 %"}
-                              onChange={(event) =>
-                                updateRoom(room.id, { factor: event.target.value as Factor })
-                              }
-                            >
-                              <option value="" disabled>Bitte wählen</option>
-                              <option value="100 %">100 %</option>
-                              <option value="75 %">75 %</option>
-                              <option value="50 %">50 %</option>
-                              <option value="25 %">25 %</option>
-                              <option value="0 %">0 %</option>
-                            </select>
+                            {room.terrace ? (
+                              <select
+                                className={`${selectClass} ${room.confirmed?.factor ? "" : missingClass}`}
+                                value={room.confirmed?.factor ? room.factor : ""}
+                                title="Terrasse: Grundfläche × Faktor"
+                                onChange={(event) =>
+                                  updateRoom(room.id, { factor: event.target.value as Factor })
+                                }
+                              >
+                                <option value="" disabled>Bitte wählen</option>
+                                {FACTOR_OPTIONS.map((f) => (
+                                  <option key={f} value={f}>{f}</option>
+                                ))}
+                              </select>
+                            ) : room.factorChanged ? (
+                              <select
+                                className={selectClass}
+                                value={room.factor}
+                                title="Raum zählt nur anteilig: Grundfläche × Faktor; 100 % nimmt die Änderung zurück"
+                                onChange={(event) => {
+                                  const factor = event.target.value as Factor;
+                                  updateRoom(room.id, { factor, factorChanged: factor !== "100 %" });
+                                }}
+                              >
+                                {FACTOR_OPTIONS.map((f) => (
+                                  <option key={f} value={f}>{f}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span className="block px-1 text-sm">100 %</span>
+                            )}
+                            {!room.terrace ? (
+                              <label className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                                <input
+                                  type="checkbox"
+                                  checked={!!room.factorChanged}
+                                  onChange={(event) =>
+                                    updateRoom(
+                                      room.id,
+                                      event.target.checked
+                                        ? { factor: "25 %", factorChanged: true }
+                                        : { factor: "100 %", factorChanged: false },
+                                    )
+                                  }
+                                />
+                                Ändern
+                              </label>
+                            ) : null}
                             <label className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                               <input
                                 type="checkbox"
@@ -974,7 +1007,7 @@ function Index() {
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             {baseLines.length > 0 ? (
-                              <div className="mb-1 flex flex-col gap-0.5" title="Anrechnungsfaktor je Teilfläche (Standard 100 %)">
+                              <div className="mb-1 flex flex-col gap-0.5" title="Teilflächen aus dem Rechenweg">
                                 {baseLines.map((line, n) => (
                                   <div key={line.sourceIndex} className="flex items-center gap-2 font-mono text-xs">
                                     <span className="w-4 text-right text-muted-foreground">{n + 1}</span>
@@ -986,24 +1019,6 @@ function Index() {
                                         </span>
                                       ) : null}
                                     </span>
-                                    <select
-                                      className={cn(selectClass, "h-7 w-20 shrink-0 text-xs")}
-                                      value={room.partFactors?.[line.sourceIndex] ?? "100 %"}
-                                      onChange={(event) =>
-                                        updateRoom(room.id, {
-                                          partFactors: {
-                                            ...(room.partFactors ?? {}),
-                                            [line.sourceIndex]: event.target.value as Factor,
-                                          },
-                                        })
-                                      }
-                                    >
-                                      <option value="100 %">100 %</option>
-                                      <option value="75 %">75 %</option>
-                                      <option value="50 %">50 %</option>
-                                      <option value="25 %">25 %</option>
-                                      <option value="0 %">0 %</option>
-                                    </select>
                                   </div>
                                 ))}
                               </div>

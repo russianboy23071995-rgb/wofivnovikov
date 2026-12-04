@@ -99,12 +99,13 @@ test("Excel-Raum: jede Abzugszeile ein Buchstabe, Faktor je Teilfläche", () => 
     ],
     deductionNames: { 3: "Schornstein", 4: "1-2 m Höhe" },
     deductionFactors: { 3: "100 %", 4: "50 %" },
-    partFactors: { 1: "50 %" },
+    factor: "50 %",
+    factorChanged: true,
   } as never);
   assert.deepEqual(
     card.parts.map((p) => [p.name, p.factor, p.value]),
     [
-      ["Teilfläche", "100 %", 8],
+      ["Teilfläche", "50 %", 4],
       ["Dreieck", "50 %", 0.5],
     ],
   );
@@ -115,8 +116,8 @@ test("Excel-Raum: jede Abzugszeile ein Buchstabe, Faktor je Teilfläche", () => 
       ["B", "height_1_2", 0.5],
     ],
   );
-  assert.equal(card.net, 8.5);
-  assert.equal(card.result, 7);
+  assert.equal(card.net, 4.5);
+  assert.equal(card.result, 3);
 });
 
 test("Terrasse: Grundfläche × Raumfaktor, keine Abzüge", () => {
