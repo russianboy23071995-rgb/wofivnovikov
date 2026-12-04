@@ -33,14 +33,34 @@ import { emptyProject, normalizeProject } from "@/lib/woflv/project";
 import { WorkflowHeader } from "@/components/workflow/WorkflowHeader";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { createOfferForOrder } from "@/lib/workflow";
+import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { formatArea, formatNumber, toCalcLines } from "@/lib/woflv/format";
 import { parseWoflvWorkbook, type ParsedRoom } from "@/lib/woflv/parse";
 import { applyCadInfo, CadImportError, isWoflvJsonFile, readWoflvJson, type CadImportResult } from "@/lib/woflv/cad-import";
 import { roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
-import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
+import type { AreaKind, CadDeductionKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
+import { DEDUCTION_COLORS, subscript } from "@/lib/woflv/sketch";
+import { kindFromName, letterFor } from "@/lib/woflv/room-card";
 
 const FACTOR_OPTIONS: Factor[] = ["100 %", "75 %", "50 %", "25 %", "0 %"];
+
+/** Buchstabe (A, C₁ …) und Art je Abzugszeile: aus der CAD-Geometrie, sonst aus der Bezeichnung. */
+function deductionMeta(room: RoomItem, lines: number[]) {
+  const meta = new Map<number, { letter: string; kind: CadDeductionKind }>();
+  room.cad?.deductions.forEach((d) =>
+    d.pieces.forEach((piece) =>
+      meta.set(piece.line, {
+        letter: d.pieces.length > 1 ? `${d.letter}${subscript(piece.index)}` : d.letter,
+        kind: d.kind,
+      }),
+    ),
+  );
+  lines.forEach((line, i) => {
+    if (!meta.has(line)) meta.set(line, { letter: letterFor(i), kind: kindFromName(room.deductionNames?.[line]) });
+  });
+  return meta;
+}
 
 export const Route = createFileRoute("/_authenticated/auftrag/$id")({
   head: () => ({
@@ -95,7 +115,7 @@ function Index() {
   const [anchor, setAnchor] = useState<number | null>(null);
   const [dropFloor, setDropFloor] = useState<string | null>(null);
   const [previewWidth, setPreviewWidth] = useState(416);
-  const [colWidths, setColWidths] = useState({ bez: 230, art: 120 });
+  const [colWidths, setColWidths] = useState({ bez: 170, art: 120 });
   const fileRef = useRef<HTMLInputElement>(null);
   const updateRef = useRef<HTMLInputElement>(null);
 
@@ -792,15 +812,16 @@ function Index() {
               </p>
 
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[780px] text-sm">
+                <table className="w-full min-w-[1040px] text-sm">
                   <colgroup>
                     <col className="w-8" />
                     <col className="w-14" />
                     <col style={{ width: colWidths.bez }} />
+                    <col className="w-[14.5rem]" />
                     <col className="w-24" />
-                    <col className="w-40" />
+                    <col className="w-32" />
                     <col style={{ width: colWidths.art }} />
-                    <col className="w-20" />
+                    <col className="w-24" />
                     <col />
                   </colgroup>
                   <thead>
@@ -816,6 +837,7 @@ function Index() {
                           title="Spaltenbreite ziehen"
                         />
                       </th>
+                      <th className="py-2 pr-2">Netto-Grundfläche</th>
                       <th className="py-2 pr-2 text-right">Fläche</th>
                       <th className="py-2 pr-2">Geschoss</th>
                       <th className="relative py-2 pr-2">
@@ -827,7 +849,7 @@ function Index() {
                         />
                       </th>
                       <th className="py-2 pr-2">Faktor</th>
-                      <th className="py-2 pr-2">Teilflächen und Abzüge nach WoFlV</th>
+                      <th className="py-2 pr-2">Abzugsflächen nach WoFlV</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -838,9 +860,12 @@ function Index() {
                       );
                       const breakdown = roomBreakdown(room);
                       const lineInfo = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
-                      const baseLines = toCalcLines(room.calculationLines, room.measureDigits).filter(
-                        (line) => !line.deduction && !line.section,
-                      );
+                      const calcLines = toCalcLines(room.calculationLines, room.measureDigits);
+                      const baseLines = calcLines.filter((line) => !line.deduction && !line.section);
+                      const dedLines = calcLines.filter((line) => line.deduction && !line.section);
+                      const dedMeta = deductionMeta(room, dedLines.map((l) => l.sourceIndex));
+                      const factorShown = room.terrace || room.factorChanged ? room.factor : null;
+                      const baseSum = baseLines.reduce((sum, l) => sum + (lineInfo.get(l.sourceIndex)?.value ?? 0), 0);
                       return (
                         <tr
                           key={room.id}
@@ -856,7 +881,7 @@ function Index() {
                           onClick={(event) => handleRowClick(index, event)}
                           className={`room-row ${floorTint[room.floorId] ?? ""} ${
                             isSelected ? "is-selected" : ""
-                          } cursor-pointer border-b border-border/60 align-middle`}
+                          } cursor-pointer border-b-2 border-foreground/15 align-top`}
                         >
                           <td className="py-1 pl-2 pr-2">
                             <input
@@ -895,6 +920,31 @@ function Index() {
                                 updateRoom(room.id, { name: event.target.value })
                               }
                             />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            {baseLines.length > 0 ? (
+                              <div className="flex flex-col gap-0.5 text-xs tabular-nums" title="Teilflächen aus dem Rechenweg">
+                                {baseLines.map((line, n) => (
+                                  <div key={line.sourceIndex} className="flex items-baseline gap-1.5">
+                                    <span className="w-3 shrink-0 text-right text-muted-foreground">{n + 1}</span>
+                                    <span className="min-w-0 flex-1 truncate">{line.body}</span>
+                                    <span className="shrink-0 text-muted-foreground">
+                                      {lineInfo.get(line.sourceIndex) ? `${formatNumber(lineInfo.get(line.sourceIndex)!.value)} m²` : "?"}
+                                    </span>
+                                  </div>
+                                ))}
+                                <div className="mt-0.5 flex justify-end gap-1 border-t border-border/70 pt-0.5 font-semibold">
+                                  {factorShown ? (
+                                    <span className="font-normal text-muted-foreground">
+                                      {formatNumber(baseSum)} m² × {factorShown} =
+                                    </span>
+                                  ) : null}
+                                  <span>{formatNumber(breakdown.base)} m²</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">{formatNumber(room.rawArea)} m² (ohne Rechenweg)</span>
+                            )}
                           </td>
                           <td
                             className="whitespace-nowrap py-1 pr-2 text-right align-top"
@@ -1005,48 +1055,33 @@ function Index() {
                               Terrasse
                             </label>
                           </td>
-                          <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
-                            {baseLines.length > 0 ? (
-                              <div className="mb-1 flex flex-col gap-0.5" title="Teilflächen aus dem Rechenweg">
-                                {baseLines.map((line, n) => (
-                                  <div key={line.sourceIndex} className="flex items-center gap-2 font-mono text-xs">
-                                    <span className="w-4 text-right text-muted-foreground">{n + 1}</span>
-                                    <span className="min-w-0 flex-1 truncate">
-                                      {line.body}
-                                      {lineInfo.get(line.sourceIndex) ? (
-                                        <span className="text-muted-foreground">
-                                          {" "}= {formatNumber(lineInfo.get(line.sourceIndex)!.value)} m²
-                                        </span>
-                                      ) : null}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : null}
+                          <td className="py-1.5 pr-2" onClick={(event) => event.stopPropagation()}>
                             {room.terrace ? (
-                              <span className="block text-center text-xs text-muted-foreground">Terrasse: Grundfläche × Faktor</span>
-                            ) : hasDeductions ? (
+                              <span className="block text-xs text-muted-foreground">Terrasse: Grundfläche × Faktor, keine Abzüge</span>
+                            ) : dedLines.length > 0 ? (
                               <div className="flex flex-col gap-1">
-                                {toCalcLines(room.calculationLines, room.measureDigits)
-                                  .filter((line) => line.deduction && !line.section)
-                                  .map((line) => (
-                                    <div key={line.sourceIndex} className="rounded-md border border-border/70 bg-muted/30 p-1.5">
-                                      <div className="mb-1 flex flex-wrap items-baseline gap-x-2 font-mono text-xs" title="Importierter Rechenweg der Abzugsfläche">
-                                        <span className="text-foreground">{line.body}</span>
-                                        {lineInfo.get(line.sourceIndex) ? (
-                                          <span className="text-muted-foreground">
-                                            = {formatNumber(lineInfo.get(line.sourceIndex)!.value)} m²
-                                            {room.deductionFactors?.[line.sourceIndex]
-                                              ? ` × ${room.deductionFactors[line.sourceIndex]} = ${formatNumber(lineInfo.get(line.sourceIndex)!.value * lineInfo.get(line.sourceIndex)!.factor)} m²`
-                                              : ""}
-                                          </span>
-                                        ) : (
-                                          <span className="text-destructive">nicht lesbar</span>
-                                        )}
-                                      </div>
-                                      <div className="flex items-center gap-2">
+                                {dedLines.map((line) => {
+                                  const info = lineInfo.get(line.sourceIndex);
+                                  const meta = dedMeta.get(line.sourceIndex) ?? { letter: "?", kind: "other" as const };
+                                  const color = DEDUCTION_COLORS[meta.kind];
+                                  const factor = room.deductionFactors?.[line.sourceIndex];
+                                  return (
+                                    <div
+                                      key={line.sourceIndex}
+                                      className="grid grid-cols-[1.75rem_minmax(0,1fr)_4.75rem] items-center gap-x-2 gap-y-0.5 rounded-md py-1 pr-1 pl-1.5"
+                                      style={{
+                                        background: `color-mix(in oklab, ${color.hatch} 10%, transparent)`,
+                                        boxShadow: `inset 3px 0 0 ${color.hatch}`,
+                                      }}
+                                    >
+                                      <span
+                                        className="row-span-2 flex h-6 items-center justify-center self-center rounded text-xs font-bold text-white"
+                                        style={{ background: color.hatch }}
+                                      >
+                                        {meta.letter}
+                                      </span>
                                       <select
-                                        className={selectClass}
+                                        className={cn(selectClass, "h-7 text-xs")}
                                         value={room.deductionNames?.[line.sourceIndex] ?? ""}
                                         onChange={(event) =>
                                           updateRoom(room.id, {
@@ -1071,8 +1106,9 @@ function Index() {
                                         ))}
                                       </select>
                                       <select
-                                        className={`${selectClass} ${room.deductionFactors?.[line.sourceIndex] ? "" : missingClass}`}
-                                        value={room.deductionFactors?.[line.sourceIndex] ?? ""}
+                                        className={cn(selectClass, "h-7 px-1 text-xs", factor ? "" : missingClass)}
+                                        value={factor ?? ""}
+                                        title="Anrechnung der Abzugsfläche"
                                         onChange={(event) =>
                                           updateRoom(room.id, {
                                             deductionFactors: {
@@ -1082,19 +1118,37 @@ function Index() {
                                           })
                                         }
                                       >
-                                        <option value="" disabled>Bitte wählen</option>
-                                        <option value="100 %">100 %</option>
-                                        <option value="75 %">75 %</option>
-                                        <option value="50 %">50 %</option>
-                                        <option value="25 %">25 %</option>
-                                        <option value="0 %">0 %</option>
+                                        <option value="" disabled>wählen</option>
+                                        {FACTOR_OPTIONS.map((f) => (
+                                          <option key={f} value={f}>{f}</option>
+                                        ))}
                                       </select>
-                                      </div>
+                                      <span className="col-span-2 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums" title="Rechenweg der Abzugsfläche">
+                                        <span>{line.body}</span>
+                                        {info ? (
+                                          <span className="text-muted-foreground">
+                                            = {formatNumber(info.value)} m²
+                                            {factor ? (
+                                              <>
+                                                {" "}× {factor} ={" "}
+                                                <span className="font-semibold text-foreground">{formatNumber(info.value * info.factor)} m²</span>
+                                              </>
+                                            ) : null}
+                                          </span>
+                                        ) : (
+                                          <span className="text-destructive">nicht lesbar</span>
+                                        )}
+                                      </span>
                                     </div>
-                                  ))}
+                                  );
+                                })}
+                                <div className="flex justify-end gap-1 pr-1 text-xs font-semibold tabular-nums">
+                                  <span className="font-normal text-muted-foreground">Abzüge gesamt</span>
+                                  {formatNumber(breakdown.deductions)} m²
+                                </div>
                               </div>
                             ) : (
-                              <span className="block text-center text-muted-foreground/40">—</span>
+                              <span className="block text-muted-foreground/40">—</span>
                             )}
                           </td>
                         </tr>
