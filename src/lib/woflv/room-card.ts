@@ -68,6 +68,15 @@ export function kindFromName(name: string | undefined): CadDeductionKind {
   return "other";
 }
 
+/** Bezeichnung im Exportdokument: Höhenbereiche immer als lichte Raumhöhe,
+ *  Vormauerungen mit dem Zusatz Vorbauwand. Eigene Bezeichnungen mit diesen Angaben bleiben. */
+export function exportDeductionName(name: string, kind: CadDeductionKind = kindFromName(name)): string {
+  if (kind === "height_1_2" && !/licht/i.test(name)) return "Lichte Raumhöhe 1\u2060–\u20602\u00a0m";
+  if (kind === "height_below_1" && !/licht/i.test(name)) return "Lichte Raumhöhe unter\u00a01\u00a0m";
+  if (kind === "lining" && /^vormauerung$/i.test(name.trim())) return "Vormauerung / Vorbauwand";
+  return name;
+}
+
 const pctText = (f: string | undefined) => (f ?? "100 %").trim();
 const pctValue = (f: string | undefined) => {
   const v = Number.parseFloat(pctText(f).replace(",", "."));
@@ -118,7 +127,7 @@ export function buildRoomCard(room: RoomItem): RoomCard {
       deductions.push({
         letter: ded.letter,
         kind: ded.kind,
-        name: nameOf(pieceLines[0] ?? -1) || ded.label,
+        name: exportDeductionName(nameOf(pieceLines[0] ?? -1) || ded.label, ded.kind),
         calc: multi
           ? pieceInfo.map((_, i) => `${ded.letter}${subscript(i + 1)}`).join(" + ")
           : (pieceInfo[0]?.calc ?? ""),
@@ -144,7 +153,7 @@ export function buildRoomCard(room: RoomItem): RoomCard {
       deductions.push({
         letter: letterFor(i),
         kind: kindFromName(name),
-        name: name || "Abzug",
+        name: exportDeductionName(name || "Abzug"),
         calc: l.body,
         area: v?.value ?? 0,
         factor,

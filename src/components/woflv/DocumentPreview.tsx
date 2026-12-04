@@ -18,6 +18,7 @@ import {
   toPrefaceBlocks,
 } from "@/lib/woflv/format";
 import { roomArea, roomFactor, sumAreas } from "@/lib/woflv/area";
+import { exportDeductionName } from "@/lib/woflv/room-card";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
@@ -67,7 +68,7 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
           ) : (
             <span key={i}>
               {line.deduction && room.deductionNames?.[line.sourceIndex] ? (
-                <span className="calc-line calc-name">{room.deductionNames[line.sourceIndex]}</span>
+                <span className="calc-line calc-name">{exportDeductionName(room.deductionNames[line.sourceIndex]!)}</span>
               ) : null}
               <span className="calc-line">
                 <span className="calc-prefix">{line.prefix}</span>

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
-import { buildRoomCard, calcSegments, kindFromName, letterFor } from "./room-card";
+import { buildRoomCard, calcSegments, exportDeductionName, kindFromName, letterFor } from "./room-card";
 import { readWoflvJson } from "./cad-import";
 import { newRoom } from "./merge";
 import { emptyProject } from "./project";
@@ -59,8 +59,8 @@ test("R-004 wie im Entwurf", () => {
     ]),
     [
       ["A", "chimney", "Schornstein", "0,50 m x 0,45 m", 0.23, "100 %", 0.23],
-      ["B", "height_1_2", "1-2 m Höhe", "4,385 m x 0,80 m", 3.51, "50 %", 1.75],
-      ["C", "height_below_1", "kleiner 1 m Höhe", "C₁ + C₂", 1.75, "100 %", 1.75],
+      ["B", "height_1_2", "Lichte Raumhöhe 1\u2060–\u20602\u00a0m", "4,385 m x 0,80 m", 3.51, "50 %", 1.75],
+      ["C", "height_below_1", "Lichte Raumhöhe unter\u00a01\u00a0m", "C₁ + C₂", 1.75, "100 %", 1.75],
     ],
   );
   assert.deepEqual(
@@ -126,4 +126,12 @@ test("Terrasse: Grundfläche × Raumfaktor, keine Abzüge", () => {
   assert.equal(card.deductions.length, 0);
   assert.equal(card.net, 23.78);
   assert.equal(card.result, 5.95);
+});
+
+test("Export: Höhenbereiche als lichte Raumhöhe, Vormauerung mit Vorbauwand", () => {
+  assert.equal(exportDeductionName("1-2 m Höhe"), "Lichte Raumhöhe 1\u2060–\u20602\u00a0m");
+  assert.equal(exportDeductionName("kleiner 1 m Höhe"), "Lichte Raumhöhe unter\u00a01\u00a0m");
+  assert.equal(exportDeductionName("lichte Höhe 1-2 m Gaube"), "lichte Höhe 1-2 m Gaube");
+  assert.equal(exportDeductionName("Vormauerung"), "Vormauerung / Vorbauwand");
+  assert.equal(exportDeductionName("Schornstein"), "Schornstein");
 });

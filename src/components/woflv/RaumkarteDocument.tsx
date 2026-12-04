@@ -208,57 +208,57 @@ const LEGEND: {
     kind: "part",
     title: "Teilflächen 1, 2, 3 …",
     pct: "100 %",
-    text: "Der Raum wird in Rechtecke und Dreiecke aufgeteilt. Die kleine Zahl in der Ecke gehört zur gleichen Zeile in der Tabelle. Gemessen wird zwischen den fertigen Wandoberflächen.",
+    text: "Die Grundfläche wird in Rechtecke und Dreiecke gegliedert. Die Ziffer in der Ecke verweist auf die zugehörige Zeile der Berechnungstabelle. Ermittelt wird ab der Vorderkante der fertigen Wandbekleidung.",
     par: "§ 3 Abs. 1 WoFlV",
   },
   {
     kind: "height_1_2",
-    title: "Raumhöhe zwischen 1 und 2 m",
+    title: "Lichte Raumhöhe zwischen 1 und 2 m",
     pct: "50 %",
-    text: "Unter Dachschrägen zählt dieser Bereich nur zur Hälfte, weil man dort nicht aufrecht stehen kann.",
+    text: "Grundflächen mit einer lichten Raumhöhe von mindestens 1 m und weniger als 2 m werden zur Hälfte angerechnet, etwa im Bereich von Dachschrägen.",
     par: "§ 4 Nr. 2 WoFlV",
   },
   {
     kind: "height_below_1",
-    title: "Raumhöhe unter 1 m",
+    title: "Lichte Raumhöhe unter 1 m",
     pct: "0 %",
-    text: "Zählt nicht zur Wohnfläche und wird vollständig abgezogen. Überschneidet sich dieser Bereich mit der 1–2-m-Zone, gilt die Regel „unter 1 m“.",
+    text: "Grundflächen mit einer lichten Raumhöhe von weniger als 1 m werden nicht angerechnet. Bei Überschneidung mit dem Bereich zwischen 1 und 2 m gilt die geringere Anrechnung.",
     par: "§ 4 Nr. 3 WoFlV",
   },
   {
     kind: "chimney",
     title: "Schornsteine, Pfeiler, Säulen",
     pct: "0 %",
-    text: "Werden abgezogen, wenn sie höher als 1,50 m sind und mehr als 0,1 m² Grundfläche haben.",
+    text: "Werden in Abzug gebracht, sofern sie höher als 1,50 m sind und ihre Grundfläche mehr als 0,1 m² beträgt.",
     par: "§ 3 Abs. 3 Nr. 1 WoFlV",
   },
   {
     kind: "lining",
-    title: "Vormauerungen und Verkleidungen",
+    title: "Vormauerungen, Vorbauwände und Bekleidungen",
     pct: "0 %",
-    text: "Zum Beispiel die Vorwand hinter dem WC. Abgezogen nach denselben Grenzen wie Schornsteine.",
+    text: "Beispielsweise Installationsvorwände im Sanitärbereich. Der Abzug erfolgt nach denselben Kriterien wie bei Schornsteinen.",
     par: "§ 3 Abs. 3 Nr. 1 WoFlV",
   },
   {
     kind: "niche",
     title: "Tür- und Fensternischen",
     pct: "0 %",
-    text: "Türnischen zählen nie mit. Fensternischen nur, wenn sie bis zum Boden reichen und tiefer als 13 cm sind.",
-    par: "§ 3 Abs. 3 Nr. 3 und 4 WoFlV",
+    text: "Türnischen werden nicht angerechnet. Fenster- und offene Wandnischen nur, wenn sie bis zum Fußboden reichen und mehr als 0,13 m tief sind.",
+    par: "§ 3 Abs. 2 und 3 WoFlV",
   },
   {
     kind: "stair",
     title: "Treppen",
     pct: "0 %",
-    text: "Treppen mit mehr als drei Stufen und ihre Absätze werden abgezogen.",
+    text: "Treppen mit mehr als drei Steigungen sowie deren Treppenabsätze werden nicht angerechnet.",
     par: "§ 3 Abs. 3 Nr. 2 WoFlV",
   },
   {
     kind: "other",
-    title: "Sonstige Abzugsfläche",
+    title: "Sonstige Abzugsflächen",
     pct: "nach Angabe",
-    text: "Fläche, deren Art im Einzelfall festgelegt wird. Der Grund steht in der Tabelle.",
-    par: "WoFlV, je nach Fall",
+    text: "Abzugsflächen, deren Art im Einzelfall festgelegt wird. Die Begründung ist in der Berechnungstabelle angegeben.",
+    par: "WoFlV, je nach Einzelfall",
   },
 ];
 
@@ -328,9 +328,9 @@ function Legend() {
     <div className="rk-legend">
       <h1 className="rk-h1">So lesen Sie die Berechnung</h1>
       <p className="rk-lead">
-        Jeder Raum wird in einfache Teilflächen zerlegt und als Skizze gezeigt. Farbige Flächen
-        werden ganz oder teilweise abgezogen. Die Farbe in der Skizze entspricht dem Kürzel in der
-        Tabelle.
+        Jeder Raum wird in geometrisch einfache Teilflächen gegliedert und schematisch im Grundriss
+        dargestellt. Farbig hinterlegte Bereiche kennzeichnen Flächen, die ganz oder anteilig in Abzug
+        gebracht werden; Farbe und Kennbuchstabe entsprechen den Angaben in der Berechnungstabelle.
       </p>
       <div>
         {LEGEND.map((row, i) => {
@@ -353,21 +353,22 @@ function Legend() {
           <div className="big">
             4,38<sup>5</sup>
           </div>
-          <div>Die hochgestellte 5 bedeutet einen halben Zentimeter: 4,385 m.</div>
+          <div>Die hochgestellte Ziffer 5 kennzeichnet einen halben Zentimeter: 4,385 m.</div>
         </div>
         <div>
           <div className="big">
             A, B, C<sub>1</sub>
           </div>
           <div>
-            Buchstaben sind Abzugsflächen. Eine kleine Zahl dahinter zeigt Teile derselben Fläche.
+            Kennbuchstaben bezeichnen Abzugsflächen; ein tiefgestellter Index kennzeichnet Teilflächen
+            desselben Abzugs.
           </div>
         </div>
         <div>
           <div className="big">15,17 m²</div>
           <div>
-            Gerechnet wird mit den Maßen wie angegeben, das Ergebnis wird kaufmännisch auf 2 Stellen
-            gerundet.
+            Berechnet wird mit den angegebenen Maßen; das Ergebnis wird kaufmännisch auf zwei
+            Nachkommastellen gerundet.
           </div>
         </div>
       </div>
