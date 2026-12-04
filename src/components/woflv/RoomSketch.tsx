@@ -36,20 +36,24 @@ export function RoomSketch({
   cad,
   name,
   scale = PX_PER_UNIT,
+  fit,
 }: {
   cad: CadRoomGeometry;
   name?: string;
   scale?: number;
+  /** Höchstmaße in px; die Skizze wird bei Bedarf verkleinert. */
+  fit?: { width: number; height: number };
 }) {
   const uid = useId().replace(/:/g, "");
   const model: SketchModel | null = buildSketch(cad);
   if (!model) return null;
+  const k = fit ? Math.min(scale, fit.width / model.width, fit.height / model.height) : scale;
   const pid = (kind: CadDeductionKind) => `sk-${uid}-${kind}`;
   return (
     <svg
       viewBox={`0 0 ${model.width} ${model.height}`}
-      width={Math.round(model.width * scale)}
-      height={Math.round(model.height * scale)}
+      width={Math.round(model.width * k)}
+      height={Math.round(model.height * k)}
       role="img"
       aria-label={`Grundrissskizze${name ? ` ${name}` : ""}`}
       style={{ fontFamily: "'Open Sans', sans-serif", maxWidth: "100%", height: "auto" }}

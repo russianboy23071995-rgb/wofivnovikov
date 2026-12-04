@@ -1,0 +1,195 @@
+/** Daten einer Raumkarte im PDF-Layout „Raumkarte“ (Entwurf 04.12.2026):
+ *  Tabelle Netto-Grundfläche (Teilflächen 1, 2 …), Tabelle Abzüge (A, B, C mit Teilen C₁, C₂),
+ *  Ergebnisband und Flächenkasten. Funktioniert mit und ohne Geometrie aus Novikov CAD:
+ *  ohne CAD wird jede Abzugszeile ein eigener Buchstabe, die Art folgt aus der Bezeichnung. */
+
+import { roomBreakdown, roundCommercial } from "./area";
+import { toCalcLines } from "./format";
+import type { AreaKind, CadDeductionKind, RoomItem } from "./types";
+
+export interface CardPart {
+  key: string;
+  name: string;
+  calc: string;
+  area: number;
+  factor: string;
+  value: number;
+}
+
+export interface CardDeductionPiece {
+  label: string;
+  sub: string;
+  calc: string;
+  area: number;
+  /** nur gesetzt, wenn die Teile unterschiedliche Faktoren haben */
+  factor?: string;
+}
+
+export interface CardDeduction {
+  letter: string;
+  kind: CadDeductionKind;
+  name: string;
+  calc: string;
+  area: number;
+  factor: string;
+  deducted: number;
+  pieces: CardDeductionPiece[];
+}
+
+export interface RoomCard {
+  parts: CardPart[];
+  deductions: CardDeduction[];
+  net: number;
+  deductionSum: number;
+  result: number;
+  areaKind: AreaKind;
+  /** Terrasse: Grundfläche × Raumfaktor, ohne Abzüge */
+  terraceFactor?: string;
+}
+
+const SUB = "₀₁₂₃₄₅₆₇₈₉";
+const subscript = (n: number) => String(n).replace(/\d/g, (d) => SUB[Number(d)]!);
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+export function letterFor(index: number): string {
+  if (index < 26) return LETTERS[index]!;
+  return LETTERS[Math.floor(index / 26) - 1]! + LETTERS[index % 26]!;
+}
+
+/** Abzugsart aus der Bezeichnung (Excel-Räume ohne CAD-Geometrie). */
+export function kindFromName(name: string | undefined): CadDeductionKind {
+  const n = (name ?? "").toLowerCase();
+  if (/schornstein|kamin|pfeiler|stütze|säule/.test(n)) return "chimney";
+  if (/(kleiner|unter)\s*1\s*m/.test(n)) return "height_below_1";
+  if (/1\s*[-–]\s*2\s*m/.test(n)) return "height_1_2";
+  if (/vormauer|verkleid|vorwand/.test(n)) return "lining";
+  if (/nische/.test(n)) return "niche";
+  if (/treppe/.test(n)) return "stair";
+  return "other";
+}
+
+const pctText = (f: string | undefined) => (f ?? "100 %").trim();
+const pctValue = (f: string | undefined) => {
+  const v = Number.parseFloat(pctText(f).replace(",", "."));
+  return Number.isFinite(v) ? v / 100 : 1;
+};
+
+export function buildRoomCard(room: RoomItem): RoomCard {
+  const breakdown = roomBreakdown(room);
+  const values = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
+  const lines = toCalcLines(room.calculationLines, room.measureDigits);
+  const triangleLines = new Set(
+    (room.cad?.parts ?? []).filter((p) => p.shape === "triangle").map((p) => p.line),
+  );
+
+  const parts: CardPart[] = lines
+    .filter((l) => !l.deduction && !l.section)
+    .map((l, i) => {
+      const v = values.get(l.sourceIndex);
+      const area = v ? Math.abs(v.value) : 0;
+      const triangle = room.cad ? triangleLines.has(l.sourceIndex) : /\/\s*2\s*$/.test(l.body);
+      const factor = pctText(room.partFactors?.[l.sourceIndex]);
+      return {
+        key: String(i + 1),
+        name: v && v.value < 0 ? "abzüglich" : triangle ? "Dreieck" : "Teilfläche",
+        calc: l.body,
+        area,
+        factor,
+        value: v ? v.value * v.factor : 0,
+      };
+    });
+
+  const dedLines = room.terrace ? [] : lines.filter((l) => l.deduction && !l.section);
+  const deductions: CardDeduction[] = [];
+  const nameOf = (line: number) => room.deductionNames?.[line];
+  if (room.cad && room.cad.deductions.length > 0 && !room.terrace) {
+    room.cad.deductions.forEach((ded) => {
+      const pieceLines = ded.pieces.map((p) => p.line);
+      const pieceInfo = pieceLines.map((line) => ({
+        line,
+        calc: lines.find((l) => l.sourceIndex === line)?.body ?? "",
+        value: values.get(line)?.value ?? 0,
+        factor: pctText(room.deductionFactors?.[line]),
+      }));
+      const same = pieceInfo.every((p) => p.factor === pieceInfo[0]?.factor);
+      const area = pieceInfo.reduce((s, p) => s + p.value, 0);
+      const deducted = pieceInfo.reduce((s, p) => s + p.value * pctValue(p.factor), 0);
+      const multi = pieceInfo.length > 1;
+      deductions.push({
+        letter: ded.letter,
+        kind: ded.kind,
+        name: nameOf(pieceLines[0] ?? -1) || ded.label,
+        calc: multi
+          ? pieceInfo.map((_, i) => `${ded.letter}${subscript(i + 1)}`).join(" + ")
+          : (pieceInfo[0]?.calc ?? ""),
+        area,
+        factor: same ? (pieceInfo[0]?.factor ?? "100 %") : "",
+        deducted,
+        pieces: multi
+          ? pieceInfo.map((p, i) => ({
+              label: ded.letter,
+              sub: String(i + 1),
+              calc: p.calc,
+              area: p.value,
+              ...(same ? {} : { factor: p.factor }),
+            }))
+          : [],
+      });
+    });
+  } else {
+    dedLines.forEach((l, i) => {
+      const v = values.get(l.sourceIndex);
+      const name = nameOf(l.sourceIndex);
+      const factor = pctText(room.deductionFactors?.[l.sourceIndex]);
+      deductions.push({
+        letter: letterFor(i),
+        kind: kindFromName(name),
+        name: name || "Abzug",
+        calc: l.body,
+        area: v?.value ?? 0,
+        factor,
+        deducted: (v?.value ?? 0) * pctValue(factor),
+        pieces: [],
+      });
+    });
+  }
+
+  // Netto-Grundfläche = Σ Teilfläche × Anrechnung (bei Terrassen vor dem Raumfaktor)
+  const net = parts.length > 0 ? parts.reduce((s, p) => s + p.value, 0) : room.rawArea;
+  return {
+    parts,
+    deductions,
+    net: roundCommercial(net),
+    deductionSum: roundCommercial(breakdown.deductions),
+    result: breakdown.area,
+    areaKind: room.areaKind,
+    ...(room.terrace ? { terraceFactor: pctText(room.factor) } : {}),
+  };
+}
+
+/** „4,385 m x 3,40 m“ → Stücke mit hochgestellter dritter Stelle und „ד als Malzeichen. */
+export function calcSegments(text: string): { text: string; sup?: string }[] {
+  const out: { text: string; sup?: string }[] = [];
+  const clean = text.replace(/\s[xX*]\s/g, " × ");
+  const re = /(\d+,\d{2})(\d)(?!\d)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(clean))) {
+    out.push({ text: clean.slice(last, m.index) + m[1], sup: m[2] ?? "" });
+    last = m.index + m[0].length;
+  }
+  out.push({ text: clean.slice(last) });
+  return out.filter((s) => s.text || s.sup);
+}
+
+export const RESULT_LABEL: Record<AreaKind, string> = {
+  living: "Wohnfläche nach WoFlV",
+  usable: "Nutzfläche",
+  none: "Fläche ohne Anrechnung",
+};
+
+export const KIND_LABEL: Record<AreaKind, string> = {
+  living: "WOHNFLÄCHE",
+  usable: "NUTZFLÄCHE",
+  none: "OHNE ANRECHNUNG",
+};

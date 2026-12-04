@@ -476,6 +476,11 @@ function Index() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem disabled={busy} onSelect={() => updateRef.current?.click()}>Excel / CAD-Datei aktualisieren</DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setInfo("layout", info.layout === "classic" ? "raumkarte" : "classic")}
+                    >
+                      {info.layout === "classic" ? "Layout: Raumkarten (neu)" : "Layout: klassische Tabelle"}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setShowPreview((value) => !value)}>
                       {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
                     </DropdownMenuItem>

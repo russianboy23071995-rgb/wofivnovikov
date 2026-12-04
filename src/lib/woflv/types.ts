@@ -98,6 +98,8 @@ export interface ObjectInfo {
   customerAddress?: string;
   /** Leistung / Auftragsbezeichnung, z. B. „Wohnflächenberechnung nach WoFlV“. */
   orderTitle?: string;
+  /** PDF-Layout: „raumkarte“ (Standard, Entwurf 04.12.2026) oder „classic“ (eine Tabellenzeile je Raum). */
+  layout?: "raumkarte" | "classic";
 }
 
 export interface ProjectState {
