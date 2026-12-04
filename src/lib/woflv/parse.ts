@@ -1,12 +1,20 @@
 /** Import der Archicad-WoFlV-Rohdaten (Excel) im Browser. */
 
 import * as XLSX from "xlsx";
+import type { AreaKind, CadRoomGeometry, Factor, RoomItem } from "./types";
 
 export interface ParsedRoom {
   number: string;
   name: string;
   rawArea: number;
   calculationLines: string[];
+  /** Nur aus `.woflv.json` (Novikov CAD): Vorschläge und Geometrie. */
+  floorId?: string;
+  areaKind?: AreaKind;
+  factor?: Factor;
+  deductionFactors?: RoomItem["deductionFactors"];
+  deductionNames?: RoomItem["deductionNames"];
+  cad?: CadRoomGeometry;
 }
 
 const COL_LABEL = 0;

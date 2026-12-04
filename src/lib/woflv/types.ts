@@ -2,6 +2,55 @@ export type AreaKind = "living" | "usable" | "none";
 
 export type Factor = "0 %" | "25 %" | "50 %" | "75 %" | "100 %";
 
+/** Kennung eines Abzugs aus Novikov CAD (`.woflv.json`); unbekannte Werte gelten als `other`. */
+export type CadDeductionKind =
+  | "chimney"
+  | "lining"
+  | "niche"
+  | "stair"
+  | "height_1_2"
+  | "height_below_1"
+  | "other"
+  | "room_share"
+  | "correction";
+
+export type CadPoint = [number, number];
+
+/** Geometrie eines Raums aus Novikov CAD, im Rechenrahmen (Meter, y nach oben); Grundlage der Skizze. */
+export interface CadRoomGeometry {
+  /** Element-ID in der CAD (für späteren Abgleich). */
+  sourceId: string;
+  frameAngleDeg: number;
+  outline: CadPoint[];
+  /** Teilflächen 1, 2 …; `line` = Index in calculationLines. */
+  parts: {
+    index: number;
+    shape: "rect" | "triangle";
+    a: number;
+    b: number;
+    polygon: CadPoint[];
+    line: number;
+  }[];
+  /** Abzüge A, B, C …; jedes Stück ist eine eigene Abzugszeile (`line`). */
+  deductions: {
+    letter: string;
+    kind: CadDeductionKind;
+    label: string;
+    percent: number;
+    pieces: {
+      index: number;
+      shape: "rect" | "triangle" | null;
+      a: number | null;
+      b: number | null;
+      polygon: CadPoint[] | null;
+      line: number;
+    }[];
+  }[];
+  /** Ergebnis der CAD (Gegenprobe), m². */
+  cadResult: number;
+  notes: string[];
+}
+
 export interface RoomItem {
   id: string;
   number: string;
@@ -21,6 +70,8 @@ export interface RoomItem {
   terrace?: boolean;
   /** Vom Nutzer bewusst gesetzte Felder (Pflicht vor dem Export). */
   confirmed?: { floor?: boolean; kind?: boolean; factor?: boolean };
+  /** Nur bei Import aus Novikov CAD (`.woflv.json`). */
+  cad?: CadRoomGeometry;
 }
 
 export interface FloorItem {

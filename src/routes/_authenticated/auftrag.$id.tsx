@@ -34,7 +34,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { createOfferForOrder } from "@/lib/workflow";
 import { useNavigate } from "@tanstack/react-router";
 import { formatArea, formatNumber, toCalcLines } from "@/lib/woflv/format";
-import { parseWoflvWorkbook } from "@/lib/woflv/parse";
+import { parseWoflvWorkbook, type ParsedRoom } from "@/lib/woflv/parse";
+import { applyCadInfo, CadImportError, isWoflvJsonFile, readWoflvJson, type CadImportResult } from "@/lib/woflv/cad-import";
 import { roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
 import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 
@@ -176,10 +177,42 @@ function Index() {
     return { living, usable };
   }, [rooms]);
 
+  /** Excel (Archicad) oder `.woflv.json` (Novikov CAD) lesen. */
+  async function readRoomsFile(file: File): Promise<{ parsed: ParsedRoom[]; cad?: CadImportResult }> {
+    if (isWoflvJsonFile(file)) {
+      const cad = readWoflvJson(await file.text(), floors);
+      return { parsed: cad.rooms, cad };
+    }
+    return { parsed: await parseWoflvWorkbook(file) };
+  }
+
+  /** Hinweise nach dem CAD-Import: nicht berechnete Räume und Abweichungen zur CAD. */
+  function reportCad(cad: CadImportResult | undefined) {
+    if (!cad) return;
+    if (cad.excluded.length > 0) {
+      toast.warning(`${cad.excluded.length} Raum/Räume aus der CAD nicht übernommen.`, {
+        duration: 15000,
+        description: cad.excluded.map((r) => `${r.number || "?"} ${r.name}: ${r.problem}`).join(" · "),
+      });
+    }
+    if (cad.deviations.length > 0) {
+      toast.warning(`${cad.deviations.length} Raumfläche(n) weichen von der CAD ab (eigene Rundung).`, {
+        duration: 15000,
+        description: cad.deviations
+          .map((d) => `${d.number} ${d.name}: hier ${formatNumber(d.app)} m², CAD ${formatNumber(d.cad)} m²`)
+          .join(" · "),
+      });
+    }
+  }
+
+  function readError(error: unknown) {
+    toast.error(error instanceof CadImportError ? error.message : "Die Datei konnte nicht gelesen werden.");
+  }
+
   async function handleFile(file: File) {
     setBusy(true);
     try {
-      const parsed = await parseWoflvWorkbook(file);
+      const { parsed, cad } = await readRoomsFile(file);
       if (parsed.length === 0) {
         toast.error("In dieser Datei wurden keine Räume gefunden.");
         return;
@@ -187,17 +220,24 @@ function Index() {
       const imported: RoomItem[] = parsed.map((room, index) =>
         newRoom(room, index, floors[0]?.id ?? "floor-0"),
       );
-      const fileAddress = file.name.replace(/\.xlsx?$/i, "").trim();
-      setProject((prev) => ({
-        ...prev,
-        // Objektadresse aus dem Auftrag behalten, Dateiname nur als Notlösung
-        info: { ...prev.info, address: prev.info.address.trim() ? prev.info.address : fileAddress },
-        rooms: imported,
-      }));
+      const fileAddress = file.name.replace(/(\.woflv)?\.(xlsx?|json)$/i, "").trim();
+      setProject((prev) => {
+        const info = cad ? applyCadInfo(prev.info, cad.info) : prev.info;
+        return {
+          ...prev,
+          ...(cad ? { floors: cad.floors } : {}),
+          // Objektadresse aus dem Auftrag behalten, Dateiname nur als Notlösung
+          info: { ...info, address: info.address.trim() ? info.address : fileAddress },
+          rooms: imported,
+        };
+      });
       setSelected([]);
-      toast.success(`${imported.length} Räume übernommen.`);
-    } catch {
-      toast.error("Die Datei konnte nicht gelesen werden.");
+      toast.success(`${imported.length} Räume übernommen${cad ? " (Novikov CAD)" : ""}.`, {
+        ...(cad ? { description: "Geschosse sind gesetzt; Flächenart und Faktor bitte je Raum bestätigen." } : {}),
+      });
+      reportCad(cad);
+    } catch (error) {
+      readError(error);
     } finally {
       setBusy(false);
     }
@@ -206,15 +246,15 @@ function Index() {
   async function handleUpdateFile(file: File) {
     setBusy(true);
     try {
-      const parsed = await parseWoflvWorkbook(file);
+      const { parsed, cad } = await readRoomsFile(file);
       if (parsed.length === 0) {
         toast.error("In dieser Datei wurden keine Räume gefunden.");
         return;
       }
       const result = mergeRooms(rooms, parsed, floors[0]?.id ?? "floor-0");
-      setProject((prev) => ({ ...prev, rooms: result.rooms }));
+      setProject((prev) => ({ ...prev, ...(cad ? { floors: cad.floors } : {}), rooms: result.rooms }));
       setSelected([...result.changed, ...result.added]);
-      toast.success("Excel aktualisiert.", {
+      toast.success(cad ? "Räume aus Novikov CAD aktualisiert." : "Excel aktualisiert.", {
         duration: 12000,
         description: [
           `${result.kept.length} unverändert (Zuordnung behalten)`,
@@ -226,8 +266,9 @@ function Index() {
           .filter(Boolean)
           .join(" · "),
       });
-    } catch {
-      toast.error("Die Datei konnte nicht gelesen werden.");
+      reportCad(cad);
+    } catch (error) {
+      readError(error);
     } finally {
       setBusy(false);
     }
@@ -431,7 +472,7 @@ function Index() {
                     <Button size="sm" variant="outline">Mehr ▾</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem disabled={busy} onSelect={() => updateRef.current?.click()}>Excel aktualisieren</DropdownMenuItem>
+                    <DropdownMenuItem disabled={busy} onSelect={() => updateRef.current?.click()}>Excel / CAD-Datei aktualisieren</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setShowPreview((value) => !value)}>
                       {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
                     </DropdownMenuItem>
@@ -441,7 +482,7 @@ function Index() {
                 <input
                   ref={updateRef}
                   type="file"
-                  accept=".xlsx,.xls"
+                  accept=".xlsx,.xls,.json"
                   className="hidden"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
@@ -470,8 +511,8 @@ function Index() {
           ) : null}
           <h2 className="text-3xl font-semibold">Wohn- und Nutzflächenberechnung nach WoFlV</h2>
           <p className="mt-3 text-muted-foreground">
-            Laden Sie Ihre Archicad-Rohdaten als Excel-Datei hoch. Räume, Rechenwege und Flächen
-            werden automatisch übernommen. Anschließend ordnen Sie Geschosse und Flächenarten zu und
+            Laden Sie die WoFlV-Datei aus Novikov CAD (.woflv.json) oder Ihre Archicad-Rohdaten als
+            Excel-Datei hoch. Räume, Rechenwege und Flächen werden automatisch übernommen. Anschließend ordnen Sie Geschosse und Flächenarten zu und
             erzeugen das fertige PDF in Ihrer Vorlage.
           </p>
 
@@ -485,15 +526,15 @@ function Index() {
             }}
           >
             <p className="text-sm text-muted-foreground">
-              Excel-Datei hierher ziehen oder auswählen
+              CAD-Datei (.woflv.json) oder Excel-Datei hierher ziehen oder auswählen
             </p>
             <Button className="mt-5" disabled={busy} onClick={() => fileRef.current?.click()}>
-              {busy ? "Wird gelesen …" : "Excel-Datei auswählen"}
+              {busy ? "Wird gelesen …" : "Datei auswählen"}
             </Button>
             <input
               ref={fileRef}
               type="file"
-              accept=".xlsx,.xls"
+              accept=".xlsx,.xls,.json"
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0];
