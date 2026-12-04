@@ -19,9 +19,11 @@ import {
 } from "@/lib/woflv/format";
 import { roomArea, sumAreas } from "@/lib/woflv/area";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
+import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
+import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
 
-const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean }) =>
-  toCalcLines(room.calculationLines).filter(
+const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean; measureDigits?: 2 | 3 }) =>
+  toCalcLines(room.calculationLines, room.measureDigits).filter(
     (l) => !room.terrace || !(l.deduction || (l.section && !l.base)),
   );
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
@@ -30,33 +32,6 @@ interface Props {
   info: ObjectInfo;
   floors: FloorItem[];
   rooms: RoomItem[];
-}
-
-function PageFrame({ page, children }: { page: number; children: React.ReactNode }) {
-  return (
-    <section className="doc-page">
-      <header className="doc-header">
-        <img src={logoIcon.url} alt="" className="doc-header-logo" />
-        <div>
-          <div className="doc-company">{COMPANY_NAME}</div>
-          <div className="doc-tagline">{COMPANY_TAGLINE}</div>
-        </div>
-      </header>
-      <div className="doc-body doc-page-body" data-page-body>
-        {children}
-      </div>
-      <footer className="doc-footer">
-        <div className="doc-footer-left">
-          <div>{FOOTER_WEBSITE}</div>
-          <div>{FOOTER_EMAIL}</div>
-        </div>
-        <div className="doc-footer-page">{page}</div>
-        <div className="doc-footer-right">
-          <img src={logoIcon.url} alt="" />
-        </div>
-      </footer>
-    </section>
-  );
 }
 
 const ROOM_HEAD = (
@@ -73,6 +48,8 @@ const ROOM_HEAD = (
 function RoomRow({ room, index }: { room: RoomItem; index: number }) {
   const lines = calcLinesFor(room);
   const area = roomArea(room);
+  // Faktor je Teilfläche nur zeigen, wenn mindestens eine Teilfläche nicht voll zählt
+  const showPartFactors = Object.values(room.partFactors ?? {}).some((f) => f !== "100 %");
   return (
     <tr>
       <td className="col-room">{String(index + 1).padStart(2, "0")}</td>
@@ -115,7 +92,9 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
                   ? room.factor.replace(" ", "")
                   : line.deduction && !line.section
                     ? deductionFactorFor(room.deductionFactors, line.sourceIndex).replace(" ", "")
-                    : "\u00a0"}
+                    : showPartFactors && !line.section
+                      ? (room.partFactors?.[line.sourceIndex] ?? "100 %").replace(" ", "")
+                      : "\u00a0"}
               </span>
             </span>
           </span>
@@ -131,7 +110,12 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
   );
 }
 
-export function DocumentPreview({ info, floors, rooms }: Props) {
+export function DocumentPreview(props: Props) {
+  return props.info.layout === "classic" ? <ClassicDocument {...props} /> : <RaumkarteDocument {...props} />;
+}
+
+/** Bisheriges Tabellen-Layout (eine Zeile je Raum). */
+function ClassicDocument({ info, floors, rooms }: Props) {
   const usedFloors = floors.filter((floor) => rooms.some((room) => room.floorId === floor.id));
 
   const areaOf = (room: RoomItem, kind: "living" | "usable") =>
@@ -149,83 +133,7 @@ export function DocumentPreview({ info, floors, rooms }: Props) {
   const totalLiving = sumAreas(floorTotals.map((item) => item.living));
   const totalUsable = sumAreas(floorTotals.map((item) => item.usable));
 
-  const prefaceBlocks = toPrefaceBlocks(info.prefaceText);
-  const blocks: DocBlock[] = [];
-
-  blocks.push({
-    key: "title",
-    node: (
-      <div className="doc-title">
-        <div>{DOCUMENT_TITLE_LINE_1}</div>
-        <div>{DOCUMENT_TITLE_LINE_2}</div>
-        <div>{DOCUMENT_SUBTITLE}</div>
-      </div>
-    ),
-  });
-  blocks.push({
-    key: "object",
-    node: (
-      <>
-        <h2 className="doc-h2">Zum Objekt:</h2>
-        <table className="doc-fields">
-          <tbody>
-            <tr>
-              <td className="doc-field-label">Bezeichnung:</td>
-              <td className="doc-field-value">{info.objectName}</td>
-            </tr>
-            <tr>
-              <td className="doc-field-label">Adresse:</td>
-              <td className="doc-field-value">{info.address}</td>
-            </tr>
-          </tbody>
-        </table>
-      </>
-    ),
-  });
-  if (info.objectDescription.trim()) {
-    blocks.push({
-      key: "description",
-      node: (
-        <div className="doc-text-section">
-          <h3>Objektbeschreibung</h3>
-          {info.objectDescription
-            .split(/\n\s*\n/)
-            .filter(Boolean)
-            .map((part, index) => (
-              <p key={index}>{part}</p>
-            ))}
-        </div>
-      ),
-    });
-  }
-  blocks.push({
-    key: "preface-title",
-    keepWithNext: true,
-    node: <h2 className="doc-h2 doc-preface-title">{PREFACE_TITLE}</h2>,
-  });
-  prefaceBlocks.forEach((block, index) => {
-    blocks.push({
-      key: `preface-${index}`,
-      node: (
-        <div className="doc-preface">
-          <p>
-            {block.title ? (
-              <>
-                <strong>{block.title}</strong>
-                <br />
-              </>
-            ) : null}
-            {block.body.split("\n").map((line, lineIndex) => (
-              <span key={lineIndex}>
-                {line}
-                <br />
-              </span>
-            ))}
-          </p>
-        </div>
-      ),
-    });
-  });
+  const blocks: DocBlock[] = coverBlocks(info);
 
   usedFloors.forEach((floor, floorIndex) => {
     const floorRooms = rooms.filter((room) => room.floorId === floor.id);

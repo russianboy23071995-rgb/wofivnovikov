@@ -10,9 +10,18 @@ export function formatNumber(value: number): string {
   return roundCommercial(value).toFixed(2).replace(".", ",");
 }
 
-/** Zeigt jede Maßzahl im Rechenweg mit genau zwei Nachkommastellen an.
+/** Maßzahl für den Rechenweg: zwei Nachkommastellen; bei `digits = 3` die dritte nur, wenn sie nicht 0 ist (4,385 · 3,40). */
+export function formatMeasure(value: number, digits: 2 | 3 = 2): string {
+  if (digits === 3) {
+    const v = roundCommercial(value, 3);
+    if (Math.abs(v - roundCommercial(v, 2)) > 1e-9) return v.toFixed(3).replace(".", ",");
+  }
+  return formatNumber(value);
+}
+
+/** Zeigt jede Maßzahl im Rechenweg mit genau zwei Nachkommastellen an (siehe formatMeasure).
  *  Ganzzahlige Teiler („/ 2“) bleiben ganzzahlig, ein Archicad-Ergebnis nach „=“ wird entfernt. */
-export function roundCalculationText(text: string): string {
+export function roundCalculationText(text: string, digits: 2 | 3 = 2): string {
   const trimmed = text.trim();
   const { marker, formula } = splitLine(trimmed);
   const tokens = tokenize(formula);
@@ -23,7 +32,7 @@ export function roundCalculationText(text: string): string {
     if (t.type !== "num") return;
     const prev = tokens[i - 1];
     const isDivisor = prev?.type === "op" && prev.value === "/" && Number.isInteger(t.value);
-    out += formula.slice(last, t.start) + (isDivisor ? String(t.value) : formatNumber(t.value));
+    out += formula.slice(last, t.start) + (isDivisor ? String(t.value) : formatMeasure(t.value, digits));
     last = t.end;
   });
   out += formula.slice(last);
@@ -43,7 +52,7 @@ export interface CalcLine {
 }
 
 /** Wandelt gespeicherte Rechenweg-Zeilen in Anzeigezeilen (wie in der PDF-Vorlage). */
-export function toCalcLines(lines: string[]): CalcLine[] {
+export function toCalcLines(lines: string[], digits: 2 | 3 = 2): CalcLine[] {
   const result: CalcLine[] = [];
   let lineInSection = 0;
   let inDeductions = false;
@@ -53,7 +62,7 @@ export function toCalcLines(lines: string[]): CalcLine[] {
   }
 
   lines.forEach((raw, sourceIndex) => {
-    const line = roundCalculationText(raw.trim());
+    const line = roundCalculationText(raw.trim(), digits);
     if (!line) return;
 
     if (line.startsWith("Abzüge")) {

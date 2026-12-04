@@ -1,0 +1,645 @@
+{
+  "format": "novikov.woflv",
+  "version": 1,
+  "generator": {
+    "app": "NOVIKOV CAD",
+    "appVersion": "musterdatei",
+    "projectSchema": 75
+  },
+  "exportedAt": "2026-12-04T10:00:00Z",
+  "calculation": "simple",
+  "project": {
+    "name": "Musterberechnung",
+    "address": "Musterweg 3d, 22179 Hamburg",
+    "client": "Max Mustermann",
+    "author": "NOVIKOV | PLAN & MAß",
+    "surveyKind": "onSite",
+    "surveyDate": "2026-12-01"
+  },
+  "floors": [
+    {
+      "id": "fl-kg",
+      "name": "Kellergeschoss",
+      "order": 0,
+      "elevation": -2.6
+    },
+    {
+      "id": "fl-eg",
+      "name": "Erdgeschoss",
+      "order": 1,
+      "elevation": 0
+    },
+    {
+      "id": "fl-dg",
+      "name": "Dachgeschoss",
+      "order": 2,
+      "elevation": 2.9
+    }
+  ],
+  "rooms": [
+    {
+      "id": "el-r001",
+      "number": "R-001",
+      "name": "Keller",
+      "floorId": "fl-kg",
+      "included": true,
+      "problem": null,
+      "areaKind": "usable",
+      "roomFactor": 1,
+      "frameAngleDeg": 0,
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1.49,
+          0
+        ],
+        [
+          1.49,
+          2.05
+        ],
+        [
+          4.6,
+          2.05
+        ],
+        [
+          4.6,
+          5.93
+        ],
+        [
+          0,
+          5.93
+        ]
+      ],
+      "parts": [
+        {
+          "index": 1,
+          "shape": "rect",
+          "a": 4.6,
+          "b": 3.88,
+          "area": 17.848,
+          "polygon": [
+            [
+              0,
+              2.05
+            ],
+            [
+              4.6,
+              2.05
+            ],
+            [
+              4.6,
+              5.93
+            ],
+            [
+              0,
+              5.93
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "shape": "rect",
+          "a": 1.49,
+          "b": 2.05,
+          "area": 3.0545,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              1.49,
+              0
+            ],
+            [
+              1.49,
+              2.05
+            ],
+            [
+              0,
+              2.05
+            ]
+          ]
+        }
+      ],
+      "netArea": 20.9025,
+      "roundingCorrection": 0.0,
+      "deductions": [
+        {
+          "letter": "A",
+          "kind": "chimney",
+          "label": "Schornstein",
+          "percent": 100,
+          "area": 0.2,
+          "deducted": 0.2,
+          "pieces": [
+            {
+              "index": 1,
+              "shape": "rect",
+              "a": 0.5,
+              "b": 0.4,
+              "area": 0.2,
+              "polygon": [
+                [
+                  4.1,
+                  4.2
+                ],
+                [
+                  4.6,
+                  4.2
+                ],
+                [
+                  4.6,
+                  4.6000000000000005
+                ],
+                [
+                  4.1,
+                  4.6000000000000005
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "deductionSum": 0.2,
+      "result": 20.7025,
+      "notes": []
+    },
+    {
+      "id": "el-r002",
+      "number": "R-002",
+      "name": "Wohnen",
+      "floorId": "fl-eg",
+      "included": true,
+      "problem": null,
+      "areaKind": "living",
+      "roomFactor": 1,
+      "frameAngleDeg": 0,
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          6.4,
+          0
+        ],
+        [
+          5.2,
+          4.1
+        ],
+        [
+          0,
+          4.1
+        ]
+      ],
+      "parts": [
+        {
+          "index": 1,
+          "shape": "rect",
+          "a": 5.2,
+          "b": 4.1,
+          "area": 21.32,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              5.2,
+              0
+            ],
+            [
+              5.2,
+              4.1
+            ],
+            [
+              0,
+              4.1
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "shape": "triangle",
+          "a": 1.2,
+          "b": 4.1,
+          "area": 2.46,
+          "polygon": [
+            [
+              5.2,
+              0
+            ],
+            [
+              6.4,
+              0
+            ],
+            [
+              5.2,
+              4.1
+            ]
+          ]
+        }
+      ],
+      "netArea": 23.78,
+      "roundingCorrection": 0.0,
+      "deductions": [],
+      "deductionSum": 0.0,
+      "result": 23.78,
+      "notes": []
+    },
+    {
+      "id": "el-r003",
+      "number": "R-003",
+      "name": "Garage",
+      "floorId": "fl-eg",
+      "included": true,
+      "problem": null,
+      "areaKind": "usable",
+      "roomFactor": 1,
+      "frameAngleDeg": 0,
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "parts": [
+        {
+          "index": 1,
+          "shape": "rect",
+          "a": 3,
+          "b": 6,
+          "area": 18.0,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              0,
+              6
+            ]
+          ]
+        }
+      ],
+      "netArea": 18.0,
+      "roundingCorrection": 0.0,
+      "deductions": [],
+      "deductionSum": 0.0,
+      "result": 18.0,
+      "notes": []
+    },
+    {
+      "id": "el-r004",
+      "number": "R-004",
+      "name": "Wohnen / Essen",
+      "floorId": "fl-dg",
+      "included": true,
+      "problem": null,
+      "areaKind": "living",
+      "roomFactor": 1,
+      "frameAngleDeg": 0,
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          2.1,
+          0
+        ],
+        [
+          2.1,
+          1.9
+        ],
+        [
+          4.385,
+          1.9
+        ],
+        [
+          4.385,
+          5.3
+        ],
+        [
+          0,
+          5.3
+        ]
+      ],
+      "parts": [
+        {
+          "index": 1,
+          "shape": "rect",
+          "a": 4.385,
+          "b": 3.4,
+          "area": 14.909,
+          "polygon": [
+            [
+              0,
+              1.9
+            ],
+            [
+              4.385,
+              1.9
+            ],
+            [
+              4.385,
+              5.3
+            ],
+            [
+              0,
+              5.3
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "shape": "rect",
+          "a": 2.1,
+          "b": 1.9,
+          "area": 3.99,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              2.1,
+              0
+            ],
+            [
+              2.1,
+              1.9
+            ],
+            [
+              0,
+              1.9
+            ]
+          ]
+        }
+      ],
+      "netArea": 18.899,
+      "roundingCorrection": 0.0,
+      "deductions": [
+        {
+          "letter": "A",
+          "kind": "chimney",
+          "label": "Schornstein",
+          "percent": 100,
+          "area": 0.225,
+          "deducted": 0.225,
+          "pieces": [
+            {
+              "index": 1,
+              "shape": "rect",
+              "a": 0.5,
+              "b": 0.45,
+              "area": 0.225,
+              "polygon": [
+                [
+                  1.2,
+                  4.85
+                ],
+                [
+                  1.7,
+                  4.85
+                ],
+                [
+                  1.7,
+                  5.3
+                ],
+                [
+                  1.2,
+                  5.3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "letter": "B",
+          "kind": "height_1_2",
+          "label": "Höhe 1–2 m",
+          "percent": 50,
+          "area": 3.508,
+          "deducted": 1.754,
+          "pieces": [
+            {
+              "index": 1,
+              "shape": "rect",
+              "a": 4.385,
+              "b": 0.8,
+              "area": 3.508,
+              "polygon": [
+                [
+                  0,
+                  4.05
+                ],
+                [
+                  4.385,
+                  4.05
+                ],
+                [
+                  4.385,
+                  4.85
+                ],
+                [
+                  0,
+                  4.85
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "letter": "C",
+          "kind": "height_below_1",
+          "label": "Höhe unter 1 m",
+          "percent": 100,
+          "area": 1.7483,
+          "deducted": 1.7483,
+          "pieces": [
+            {
+              "index": 1,
+              "shape": "rect",
+              "a": 1.2,
+              "b": 0.45,
+              "area": 0.54,
+              "polygon": [
+                [
+                  0,
+                  4.85
+                ],
+                [
+                  1.2,
+                  4.85
+                ],
+                [
+                  1.2,
+                  5.3
+                ],
+                [
+                  0,
+                  5.3
+                ]
+              ]
+            },
+            {
+              "index": 2,
+              "shape": "rect",
+              "a": 2.685,
+              "b": 0.45,
+              "area": 1.2083,
+              "polygon": [
+                [
+                  1.7,
+                  4.85
+                ],
+                [
+                  4.385,
+                  4.85
+                ],
+                [
+                  4.385,
+                  5.3
+                ],
+                [
+                  1.7,
+                  5.3
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "deductionSum": 3.7273,
+      "result": 15.1717,
+      "notes": []
+    },
+    {
+      "id": "el-r005",
+      "number": "R-005",
+      "name": "Abstellraum",
+      "floorId": "fl-dg",
+      "included": true,
+      "problem": null,
+      "areaKind": "usable",
+      "roomFactor": 1,
+      "frameAngleDeg": 0,
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          2.4,
+          0
+        ],
+        [
+          2.4,
+          2.1
+        ],
+        [
+          0,
+          2.1
+        ]
+      ],
+      "parts": [
+        {
+          "index": 1,
+          "shape": "rect",
+          "a": 2.4,
+          "b": 2.1,
+          "area": 5.04,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              2.4,
+              0
+            ],
+            [
+              2.4,
+              2.1
+            ],
+            [
+              0,
+              2.1
+            ]
+          ]
+        }
+      ],
+      "netArea": 5.04,
+      "roundingCorrection": 0.0,
+      "deductions": [
+        {
+          "letter": "A",
+          "kind": "lining",
+          "label": "Vormauerung",
+          "percent": 100,
+          "area": 0.24,
+          "deducted": 0.24,
+          "pieces": [
+            {
+              "index": 1,
+              "shape": "rect",
+              "a": 1.2,
+              "b": 0.2,
+              "area": 0.24,
+              "polygon": [
+                [
+                  0,
+                  0.9
+                ],
+                [
+                  0.2,
+                  0.9
+                ],
+                [
+                  0.2,
+                  2.1
+                ],
+                [
+                  0,
+                  2.1
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "deductionSum": 0.24,
+      "result": 4.8,
+      "notes": []
+    }
+  ],
+  "totals": {
+    "living": 38.95,
+    "usable": 43.5
+  }
+}

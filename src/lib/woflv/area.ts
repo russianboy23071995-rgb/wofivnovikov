@@ -1,6 +1,7 @@
 /** Flächenermittlung nach eigener Rechnung:
  *  Jedes Maß wird kaufmännisch auf 2 Nachkommastellen gerundet, dann gerechnet.
- *  Raumfläche = Σ Grundflächen − Σ (Abzugsfläche × Abzugsfaktor), Ergebnis kaufmännisch auf 2 Stellen.
+ *  Raumfläche = Σ (Grundfläche × Faktor der Teilfläche) − Σ (Abzugsfläche × Abzugsfaktor), Ergebnis kaufmännisch auf 2 Stellen.
+ *  Der Faktor der Teilfläche fehlt im Normalfall (= 100 %).
  *  Ausnahme Terrasse: Grundfläche × Raumfaktor, Abzüge entfallen.
  *  Sonst ist der Raum-Anrechnungsfaktor nur Information für den Kunden und wird nicht eingerechnet.
  *
@@ -76,8 +77,8 @@ export function tokenize(formula: string): Token[] {
   return tokens;
 }
 
-/** Wertet Tokens aus; jede Zahl wird vorher kaufmännisch auf 2 Stellen gerundet. */
-function evaluate(tokens: Token[]): number | null {
+/** Wertet Tokens aus; jede Zahl wird vorher kaufmännisch auf `digits` Stellen (Standard 2) gerundet. */
+function evaluate(tokens: Token[], digits = 2): number | null {
   let pos = 0;
   const peek = () => tokens[pos];
   function primary(): number | null {
@@ -90,7 +91,7 @@ function evaluate(tokens: Token[]): number | null {
     }
     if (t.type === "num") {
       pos += 1;
-      return roundCommercial(t.value);
+      return roundCommercial(t.value, digits);
     }
     if (t.type === "paren" && t.value === "(") {
       pos += 1;
@@ -154,11 +155,11 @@ export function splitLine(raw: string): { marker: "" | "+" | "-"; formula: strin
 }
 
 /** Wert einer Rechenweg-Zeile (ohne Vorzeichen-Markierung), Archicad-Ergebnis nach "=" wird ignoriert. */
-export function lineValue(raw: string): number | null {
+export function lineValue(raw: string, digits = 2): number | null {
   const { formula } = splitLine(raw);
   const tokens = tokenize(formula);
   if (!tokens.some((t) => t.type === "num")) return null;
-  return evaluate(tokens);
+  return evaluate(tokens, digits);
 }
 
 export interface LineBreakdown {
@@ -178,7 +179,12 @@ export interface AreaBreakdown {
 }
 
 export function roomBreakdown(
-  room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & { factor?: string; terrace?: boolean },
+  room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & {
+    partFactors?: RoomItem["partFactors"];
+    factor?: string;
+    terrace?: boolean;
+    measureDigits?: 2 | 3;
+  },
 ): AreaBreakdown {
   let base = 0;
   let deductions = 0;
@@ -192,16 +198,16 @@ export function roomBreakdown(
       inDed = true;
       return;
     }
-    let v = lineValue(t);
+    let v = lineValue(t, room.measureDigits ?? 2);
     if (v === null) return;
     if (!inDed && splitLine(t).marker === "-") v = -v;
-    const factor = inDed ? pct(room.deductionFactors?.[i]) : 1;
+    const factor = pct(inDed ? room.deductionFactors?.[i] : room.partFactors?.[i]);
     lines.push({ sourceIndex: i, deduction: inDed, value: v, factor });
     if (inDed) {
       if (!room.terrace) deductions += v * factor;
     } else {
       baseParsed = true;
-      base += v;
+      base += v * factor;
     }
   });
   if (!baseParsed) base = room.rawArea;

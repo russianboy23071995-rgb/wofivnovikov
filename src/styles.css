@@ -563,6 +563,101 @@
   margin: 0.25cm 0 0.15cm;
 }
 
+/* ===== PDF-Layout „Raumkarte“ (Entwurf 04.12.2026); Maße in px wie im Entwurf (A4 = 794 px) ===== */
+
+.rk-root .doc-page {
+  font-family: "Segoe UI", "Open Sans", Arial, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.rk-root sup { font-size: 0.62em; line-height: 0; vertical-align: 0.55em; }
+.rk-h1 { margin: 0 0 6px; font-family: "DM Sans", sans-serif; font-size: 15px; font-weight: 700; }
+.rk-summary-h { font-size: 16px; margin-bottom: 8px; }
+.rk-lead { margin: 0 0 8px; font-size: 12px; line-height: 1.55; color: #444; max-width: 600px; }
+
+.rk-lg { display: grid; grid-template-columns: 44px minmax(0, 1fr) 150px; gap: 3px 14px; padding: 10px 0; border-bottom: 1px solid #efefef; align-items: start; }
+.rk-lg:last-child { border-bottom: none; }
+.rk-lg svg { grid-row: span 2; }
+.rk-lg h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.rk-lg p { margin: 0; font-size: 11px; line-height: 1.5; color: #444; grid-column: 2; }
+.rk-lg .pct { justify-self: end; font-size: 11px; font-weight: 700; padding: 3px 8px; background: #efefef; white-space: nowrap; }
+.rk-lg .par { font-size: 10px; color: #5e5e5e; grid-column: 3; text-align: right; }
+.rk-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.rk-tips > div { background: #f6f6f6; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; line-height: 1.45; color: #444; }
+.rk-tips .big { font-size: 18px; font-weight: 700; color: #1a1a1a; }
+.rk-tips sub { font-size: 11px; }
+
+.rk-fl { border: 1px solid #ccc; overflow: hidden; }
+.rk-fh { margin: 0; padding: 9px 14px; background: #6b6b6b; color: #fff; font-family: "DM Sans", sans-serif; font-size: 14px; font-weight: 700; }
+.rk-fh .cont { font-weight: 400; color: #e6e6e6; }
+.rk-cont-note { padding: 7px 14px; font-size: 11px; color: #5e5e5e; text-align: right; }
+.rk-fl .doc-flow + .doc-flow > .rk-rm { margin-top: 18px; border-top: 1px solid #e6e6e6; }
+
+.rk-rh { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px 7px 14px; background: #f6f6f6; border-bottom: 1px solid #e6e6e6; font-size: 13.5px; }
+.rk-rh strong { font-weight: 600; }
+.rk-id { font-size: 11px; font-weight: 700; background: #e0e0e0; padding: 2px 7px; margin-right: 10px; vertical-align: 1px; }
+.rk-vp { display: inline-flex; align-items: baseline; gap: 7px; padding: 3px 10px; font-size: 12.5px; white-space: nowrap; background: #e0e0e0; }
+.rk-vp b { font-size: 9.5px; letter-spacing: 0.03em; font-weight: 700; color: #5e5e5e; }
+.rk-vp.liv { background: #d4eccf; box-shadow: inset 0 0 0 1px #a9d29f; }
+.rk-vp.use { background: #cbeaf2; box-shadow: inset 0 0 0 1px #94cddd; }
+
+.rk-rb { display: grid; grid-template-columns: minmax(0, 1fr) 155px; gap: 14px; padding: 10px 12px 12px 14px; align-items: start; }
+.rk-rb.no-sketch { grid-template-columns: minmax(0, 1fr); }
+.rk-rb > svg { justify-self: center; align-self: center; }
+.rk-bk { display: flex; flex-direction: column; gap: 8px; }
+.rk-bx { border: 1px solid #e3e3e3; overflow: hidden; }
+.rk-cap { background: #efefef; color: #333; font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em; padding: 4px 8px; }
+.rk-cap.ab { background: rgba(214, 64, 64, 0.16); color: #8e2424; }
+.rk-rt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.35; }
+.rk-rt td, .rk-rt th { padding: 3px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+.rk-rt td:first-child, .rk-rt th:first-child { padding-left: 8px; }
+.rk-rt td:last-child, .rk-rt th:last-child { padding-right: 8px; }
+.rk-rt .w1 { width: 44px; } .rk-rt .w3 { width: 140px; } .rk-rt .w4 { width: 66px; } .rk-rt .w5 { width: 70px; } .rk-rt .w6 { width: 72px; }
+.rk-rb.no-sketch .rk-rt .w3 { width: 190px; }
+.rk-rt th { font-size: 9.5px; font-weight: 700; color: #5e5e5e; text-align: left; border-bottom: 1px solid #e3e3e3; background: none; border-left: none; border-right: none; border-top: none; }
+.rk-rt th i { font-style: normal; font-weight: 400; }
+/* Kopfzeile und Bezeichnung dürfen umbrechen; Zahlen und Rechenweg bleiben einzeilig */
+.rk-rt th { white-space: normal; vertical-align: bottom; line-height: 1.2; }
+.rk-rt td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+.rk-rt td { border-bottom: 1px solid #f1f1f1; }
+.rk-rt .n { text-align: right; }
+.rk-rt .sub td { color: #5e5e5e; font-size: 10px; padding-top: 1px; padding-bottom: 1px; border-bottom: none; }
+.rk-rt .sub .ind { padding-left: 14px; }
+.rk-rt .sum td { font-weight: 700; border-top: 1px solid #ccc; border-bottom: none; }
+.rk-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 16px; padding: 0 3px; font-size: 10px; font-weight: 700; box-sizing: border-box; }
+
+.rk-rf { display: grid; grid-template-columns: minmax(0, 1fr) 155px; gap: 14px; padding: 6px 12px 7px 14px; background: #f6f6f6; border-top: 1px solid #e6e6e6; border-bottom: 1px solid #e6e6e6; }
+.rk-rf.liv { background: #eaf5e6; border-color: #cfe6c8; }
+.rk-rf.use { background: #e5f4f8; border-color: #c3e2eb; }
+.rk-rs { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.rk-rs td { padding: 1px 8px; white-space: nowrap; border: none; }
+.rk-rs .n { text-align: right; width: 90px; }
+.rk-rs .fin td { font-weight: 700; font-size: 13px; border-top: 1px solid #9e9e9e; padding-top: 4px; }
+
+.rk-fs { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.rk-fs td { padding: 7px 14px; border-top: 1px solid #ccc; font-weight: 700; background: #efefef; }
+.rk-fs .v { width: 110px; text-align: right; white-space: nowrap; }
+.rk-fs .x { width: 110px; background: #e0e0e0; }
+.rk-fs .on { background: #fff; box-shadow: inset 0 0 0 1px #9e9e9e; }
+
+.rk-st { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+.rk-st th { font-size: 9.5px; font-weight: 700; color: #5e5e5e; text-align: left; padding: 0 10px 7px; border-bottom: 1px solid #ccc; }
+.rk-st th.n { text-align: right; }
+.rk-st th i { font-style: normal; font-weight: 400; }
+.rk-st td { padding: 8px 10px; border-bottom: 1px solid #efefef; }
+.rk-st .n { text-align: right; white-space: nowrap; width: 120px; }
+.rk-st .x { background: #ebebeb; }
+.rk-st .tot td { font-weight: 700; font-size: 13px; border-top: 1px solid #ccc; padding-top: 11px; padding-bottom: 11px; }
+.rk-st .tot .n:not(.x) { background: #fff; box-shadow: inset 0 0 0 1px #9e9e9e; }
+.rk-st .ba td { font-size: 10.5px; color: #5e5e5e; padding-top: 6px; padding-bottom: 4px; border-bottom: none; }
+.rk-st .in td { font-weight: 600; background: #f6f6f6; border-bottom: 1px solid #e3e3e3; }
+.rk-st .in td:first-child { padding-left: 26px; }
+.rk-st .in .x { background: #ebebeb; }
+.rk-st .rr td { font-size: 11px; color: #444; padding-top: 4px; padding-bottom: 4px; }
+.rk-st .rr td:first-child { padding-left: 46px; }
+.rk-st .rr.none td:first-child { font-style: italic; color: #5e5e5e; }
+.rk-signoff { margin-top: 30px; display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; }
+
 /* Geschoss-Farben für die Arbeitsfläche */
 .tint-1 { --tint: oklch(0.62 0.17 255); }  /* Blau */
 .tint-2 { --tint: oklch(0.66 0.14 175); }  /* Petrol */

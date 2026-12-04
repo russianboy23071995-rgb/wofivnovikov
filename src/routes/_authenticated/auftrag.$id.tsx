@@ -12,8 +12,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
+import { RoomSketch } from "@/components/woflv/RoomSketch";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,7 +36,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { createOfferForOrder } from "@/lib/workflow";
 import { useNavigate } from "@tanstack/react-router";
 import { formatArea, formatNumber, toCalcLines } from "@/lib/woflv/format";
-import { parseWoflvWorkbook } from "@/lib/woflv/parse";
+import { parseWoflvWorkbook, type ParsedRoom } from "@/lib/woflv/parse";
+import { applyCadInfo, CadImportError, isWoflvJsonFile, readWoflvJson, type CadImportResult } from "@/lib/woflv/cad-import";
 import { roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
 import type { AreaKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 
@@ -81,6 +84,7 @@ function Index() {
   const { names: deductionNameOptions, factors: deductionNameFactors } = useDeductionNames();
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [busy, setBusy] = useState(false);
+  const [sketchRoomId, setSketchRoomId] = useState<string | null>(null);
   const [prefaceOpen, setPrefaceOpen] = useState(false);
   const [prefaceDraft, setPrefaceDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
@@ -176,10 +180,42 @@ function Index() {
     return { living, usable };
   }, [rooms]);
 
+  /** Excel (Archicad) oder `.woflv.json` (Novikov CAD) lesen. */
+  async function readRoomsFile(file: File): Promise<{ parsed: ParsedRoom[]; cad?: CadImportResult }> {
+    if (isWoflvJsonFile(file)) {
+      const cad = readWoflvJson(await file.text(), floors);
+      return { parsed: cad.rooms, cad };
+    }
+    return { parsed: await parseWoflvWorkbook(file) };
+  }
+
+  /** Hinweise nach dem CAD-Import: nicht berechnete Räume und Abweichungen zur CAD. */
+  function reportCad(cad: CadImportResult | undefined) {
+    if (!cad) return;
+    if (cad.excluded.length > 0) {
+      toast.warning(`${cad.excluded.length} Raum/Räume aus der CAD nicht übernommen.`, {
+        duration: 15000,
+        description: cad.excluded.map((r) => `${r.number || "?"} ${r.name}: ${r.problem}`).join(" · "),
+      });
+    }
+    if (cad.deviations.length > 0) {
+      toast.warning(`${cad.deviations.length} Raumfläche(n) weichen von der CAD ab (eigene Rundung).`, {
+        duration: 15000,
+        description: cad.deviations
+          .map((d) => `${d.number} ${d.name}: hier ${formatNumber(d.app)} m², CAD ${formatNumber(d.cad)} m²`)
+          .join(" · "),
+      });
+    }
+  }
+
+  function readError(error: unknown) {
+    toast.error(error instanceof CadImportError ? error.message : "Die Datei konnte nicht gelesen werden.");
+  }
+
   async function handleFile(file: File) {
     setBusy(true);
     try {
-      const parsed = await parseWoflvWorkbook(file);
+      const { parsed, cad } = await readRoomsFile(file);
       if (parsed.length === 0) {
         toast.error("In dieser Datei wurden keine Räume gefunden.");
         return;
@@ -187,17 +223,24 @@ function Index() {
       const imported: RoomItem[] = parsed.map((room, index) =>
         newRoom(room, index, floors[0]?.id ?? "floor-0"),
       );
-      const fileAddress = file.name.replace(/\.xlsx?$/i, "").trim();
-      setProject((prev) => ({
-        ...prev,
-        // Objektadresse aus dem Auftrag behalten, Dateiname nur als Notlösung
-        info: { ...prev.info, address: prev.info.address.trim() ? prev.info.address : fileAddress },
-        rooms: imported,
-      }));
+      const fileAddress = file.name.replace(/(\.woflv)?\.(xlsx?|json)$/i, "").trim();
+      setProject((prev) => {
+        const info = cad ? applyCadInfo(prev.info, cad.info) : prev.info;
+        return {
+          ...prev,
+          ...(cad ? { floors: cad.floors } : {}),
+          // Objektadresse aus dem Auftrag behalten, Dateiname nur als Notlösung
+          info: { ...info, address: info.address.trim() ? info.address : fileAddress },
+          rooms: imported,
+        };
+      });
       setSelected([]);
-      toast.success(`${imported.length} Räume übernommen.`);
-    } catch {
-      toast.error("Die Datei konnte nicht gelesen werden.");
+      toast.success(`${imported.length} Räume übernommen${cad ? " (Novikov CAD)" : ""}.`, {
+        ...(cad ? { description: "Geschosse sind gesetzt; Flächenart und Faktor bitte je Raum bestätigen." } : {}),
+      });
+      reportCad(cad);
+    } catch (error) {
+      readError(error);
     } finally {
       setBusy(false);
     }
@@ -206,15 +249,15 @@ function Index() {
   async function handleUpdateFile(file: File) {
     setBusy(true);
     try {
-      const parsed = await parseWoflvWorkbook(file);
+      const { parsed, cad } = await readRoomsFile(file);
       if (parsed.length === 0) {
         toast.error("In dieser Datei wurden keine Räume gefunden.");
         return;
       }
       const result = mergeRooms(rooms, parsed, floors[0]?.id ?? "floor-0");
-      setProject((prev) => ({ ...prev, rooms: result.rooms }));
+      setProject((prev) => ({ ...prev, ...(cad ? { floors: cad.floors } : {}), rooms: result.rooms }));
       setSelected([...result.changed, ...result.added]);
-      toast.success("Excel aktualisiert.", {
+      toast.success(cad ? "Räume aus Novikov CAD aktualisiert." : "Excel aktualisiert.", {
         duration: 12000,
         description: [
           `${result.kept.length} unverändert (Zuordnung behalten)`,
@@ -226,8 +269,9 @@ function Index() {
           .filter(Boolean)
           .join(" · "),
       });
-    } catch {
-      toast.error("Die Datei konnte nicht gelesen werden.");
+      reportCad(cad);
+    } catch (error) {
+      readError(error);
     } finally {
       setBusy(false);
     }
@@ -266,7 +310,7 @@ function Index() {
     if (!room.confirmed?.floor) missing.push("Geschoss");
     if (!room.confirmed?.kind) missing.push("Art");
     if (!room.confirmed?.factor) missing.push("Faktor");
-    const dedLines = toCalcLines(room.calculationLines).filter((l) => l.deduction && !l.section);
+    const dedLines = toCalcLines(room.calculationLines, room.measureDigits).filter((l) => l.deduction && !l.section);
     if (!room.terrace && dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
       missing.push("Abzüge nach WoFlV");
     }
@@ -431,7 +475,12 @@ function Index() {
                     <Button size="sm" variant="outline">Mehr ▾</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem disabled={busy} onSelect={() => updateRef.current?.click()}>Excel aktualisieren</DropdownMenuItem>
+                    <DropdownMenuItem disabled={busy} onSelect={() => updateRef.current?.click()}>Excel / CAD-Datei aktualisieren</DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setInfo("layout", info.layout === "classic" ? "raumkarte" : "classic")}
+                    >
+                      {info.layout === "classic" ? "Layout: Raumkarten (neu)" : "Layout: klassische Tabelle"}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setShowPreview((value) => !value)}>
                       {showPreview ? "Vorschau ausblenden" : "Vorschau anzeigen"}
                     </DropdownMenuItem>
@@ -441,7 +490,7 @@ function Index() {
                 <input
                   ref={updateRef}
                   type="file"
-                  accept=".xlsx,.xls"
+                  accept=".xlsx,.xls,.json"
                   className="hidden"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
@@ -470,8 +519,8 @@ function Index() {
           ) : null}
           <h2 className="text-3xl font-semibold">Wohn- und Nutzflächenberechnung nach WoFlV</h2>
           <p className="mt-3 text-muted-foreground">
-            Laden Sie Ihre Archicad-Rohdaten als Excel-Datei hoch. Räume, Rechenwege und Flächen
-            werden automatisch übernommen. Anschließend ordnen Sie Geschosse und Flächenarten zu und
+            Laden Sie die WoFlV-Datei aus Novikov CAD (.woflv.json) oder Ihre Archicad-Rohdaten als
+            Excel-Datei hoch. Räume, Rechenwege und Flächen werden automatisch übernommen. Anschließend ordnen Sie Geschosse und Flächenarten zu und
             erzeugen das fertige PDF in Ihrer Vorlage.
           </p>
 
@@ -485,15 +534,15 @@ function Index() {
             }}
           >
             <p className="text-sm text-muted-foreground">
-              Excel-Datei hierher ziehen oder auswählen
+              CAD-Datei (.woflv.json) oder Excel-Datei hierher ziehen oder auswählen
             </p>
             <Button className="mt-5" disabled={busy} onClick={() => fileRef.current?.click()}>
-              {busy ? "Wird gelesen …" : "Excel-Datei auswählen"}
+              {busy ? "Wird gelesen …" : "Datei auswählen"}
             </Button>
             <input
               ref={fileRef}
               type="file"
-              accept=".xlsx,.xls"
+              accept=".xlsx,.xls,.json"
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0];
@@ -772,7 +821,7 @@ function Index() {
                         />
                       </th>
                       <th className="py-2 pr-2">Faktor</th>
-                      <th className="py-2 pr-2">Abzüge nach WoFlV</th>
+                      <th className="py-2 pr-2">Teilflächen und Abzüge nach WoFlV</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -783,6 +832,9 @@ function Index() {
                       );
                       const breakdown = roomBreakdown(room);
                       const lineInfo = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
+                      const baseLines = toCalcLines(room.calculationLines, room.measureDigits).filter(
+                        (line) => !line.deduction && !line.section,
+                      );
                       return (
                         <tr
                           key={room.id}
@@ -812,7 +864,21 @@ function Index() {
                               onChange={() => undefined}
                             />
                           </td>
-                          <td className="py-1 pr-2 text-muted-foreground">{room.number}</td>
+                          <td className="py-1 pr-2 text-muted-foreground">
+                            {room.number}
+                            {room.cad ? (
+                              <button
+                                type="button"
+                                className="block text-xs text-primary underline-offset-2 hover:underline"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setSketchRoomId(room.id);
+                                }}
+                              >
+                                Skizze
+                              </button>
+                            ) : null}
+                          </td>
 
                           <td className="py-1 pr-2">
                             <Input
@@ -826,7 +892,7 @@ function Index() {
                           </td>
                           <td
                             className="whitespace-nowrap py-1 pr-2 text-right align-top"
-                            title={toCalcLines(room.calculationLines).map((l) => `${l.prefix} ${l.body}`.trim()).join("\n")}
+                            title={toCalcLines(room.calculationLines, room.measureDigits).map((l) => `${l.prefix} ${l.body}`.trim()).join("\n")}
                           >
                             <div className="font-medium">{formatArea(breakdown.area)}</div>
                             {hasDeductions && !room.terrace ? (
@@ -864,6 +930,16 @@ function Index() {
                               <option value="usable">{AREA_LABEL.usable}</option>
                               <option value="none">{AREA_LABEL.none}</option>
                             </select>
+                            {room.cad && !(room.confirmed?.kind && room.confirmed?.factor) ? (
+                              <button
+                                type="button"
+                                className="mt-1 block text-left text-xs text-primary underline-offset-2 hover:underline"
+                                title="Flächenart und Faktor wie von Novikov CAD vorgeschlagen bestätigen"
+                                onClick={() => updateRoom(room.id, { areaKind: room.areaKind, factor: room.factor })}
+                              >
+                                CAD-Vorschlag: {AREA_LABEL[room.areaKind]} · {room.factor} übernehmen
+                              </button>
+                            ) : null}
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select
@@ -890,11 +966,46 @@ function Index() {
                             </label>
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
+                            {baseLines.length > 0 ? (
+                              <div className="mb-1 flex flex-col gap-0.5" title="Anrechnungsfaktor je Teilfläche (Standard 100 %)">
+                                {baseLines.map((line, n) => (
+                                  <div key={line.sourceIndex} className="flex items-center gap-2 font-mono text-xs">
+                                    <span className="w-4 text-right text-muted-foreground">{n + 1}</span>
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {line.body}
+                                      {lineInfo.get(line.sourceIndex) ? (
+                                        <span className="text-muted-foreground">
+                                          {" "}= {formatNumber(lineInfo.get(line.sourceIndex)!.value)} m²
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                    <select
+                                      className={cn(selectClass, "h-7 w-20 shrink-0 text-xs")}
+                                      value={room.partFactors?.[line.sourceIndex] ?? "100 %"}
+                                      onChange={(event) =>
+                                        updateRoom(room.id, {
+                                          partFactors: {
+                                            ...(room.partFactors ?? {}),
+                                            [line.sourceIndex]: event.target.value as Factor,
+                                          },
+                                        })
+                                      }
+                                    >
+                                      <option value="100 %">100 %</option>
+                                      <option value="75 %">75 %</option>
+                                      <option value="50 %">50 %</option>
+                                      <option value="25 %">25 %</option>
+                                      <option value="0 %">0 %</option>
+                                    </select>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
                             {room.terrace ? (
                               <span className="block text-center text-xs text-muted-foreground">Terrasse: Grundfläche × Faktor</span>
                             ) : hasDeductions ? (
                               <div className="flex flex-col gap-1">
-                                {toCalcLines(room.calculationLines)
+                                {toCalcLines(room.calculationLines, room.measureDigits)
                                   .filter((line) => line.deduction && !line.section)
                                   .map((line) => (
                                     <div key={line.sourceIndex} className="rounded-md border border-border/70 bg-muted/30 p-1.5">
@@ -988,6 +1099,37 @@ function Index() {
           </section>
         </main>
       )}
+
+      <Dialog open={sketchRoomId !== null} onOpenChange={(open) => !open && setSketchRoomId(null)}>
+        <DialogContent className="max-w-xl">
+          {(() => {
+            const room = rooms.find((r) => r.id === sketchRoomId);
+            if (!room?.cad) return null;
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle>
+                    {room.number} {room.name}
+                  </DialogTitle>
+                  <DialogDescription>
+                    Skizze aus Novikov CAD: Teilflächen 1, 2 …, Abzüge farbig mit Buchstaben, Maße in m.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex justify-center rounded-md border border-border bg-white p-4">
+                  <RoomSketch cad={room.cad} name={room.name} scale={1.4} />
+                </div>
+                {room.cad.notes.length > 0 ? (
+                  <ul className="list-disc pl-5 text-xs text-muted-foreground">
+                    {room.cad.notes.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={prefaceOpen} onOpenChange={setPrefaceOpen}>
         <DialogContent className="max-w-3xl">

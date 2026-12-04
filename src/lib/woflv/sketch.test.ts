@@ -1,0 +1,87 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { buildSketch, measureParts } from "./sketch";
+import { readWoflvJson } from "./cad-import";
+import { emptyProject } from "./project";
+
+const fixture = readFileSync(
+  new URL("./fixtures/musterberechnung.woflv.json", import.meta.url),
+  "utf8",
+);
+const rooms = readWoflvJson(fixture, emptyProject().floors).rooms;
+const sketch = (i: number) => buildSketch(rooms[i]!.cad!)!;
+const dimTexts = (i: number) =>
+  sketch(i).dimensions.map(
+    (d) => `${d.side}:${d.texts.map((t) => t.whole + (t.sup ?? "")).join("+")}`,
+  );
+
+test("Maße: halber Zentimeter hochgestellt", () => {
+  assert.deepEqual(measureParts(4.385), { whole: "4,38", sup: "5" });
+  assert.deepEqual(measureParts(3.4), { whole: "3,40" });
+  assert.deepEqual(measureParts(2.685), { whole: "2,68", sup: "5" });
+});
+
+test("Kettenbemaßung wie im Entwurf", () => {
+  assert.deepEqual([...dimTexts(0)].sort(), [
+    "bottom:1,49",
+    "left:2,05+3,88",
+    "right:3,88",
+    "top:4,60",
+  ]);
+  assert.deepEqual([...dimTexts(1)].sort(), ["bottom:5,20+1,20", "left:4,10", "top:5,20"]);
+  assert.deepEqual([...dimTexts(3)].sort(), [
+    "bottom:2,10",
+    "left:1,90+3,40",
+    "right:3,40",
+    "top:4,385",
+  ]);
+});
+
+test("Rechteck: gegenüberliegende Seiten nur einmal bemaßt", () => {
+  assert.deepEqual([...dimTexts(2)].sort(), ["left:6,00", "top:3,00"]);
+  assert.deepEqual([...dimTexts(4)].sort(), ["left:2,10", "top:2,40"]);
+});
+
+test("Abzüge: Buchstaben, Teilstücke und Arten", () => {
+  const s = sketch(3);
+  assert.deepEqual(
+    s.deductions.map((d) => d.pieces.map((p) => p.label.text + (p.label.sub ?? "")).join(",")),
+    ["A", "B", "C1,C2"],
+  );
+  assert.deepEqual(s.kinds, ["chimney", "height_1_2", "height_below_1"]);
+  assert.equal(s.parts.length, 2);
+});
+
+test("Kleiner Abzug: Buchstabe neben dem Stück, zur Raummitte hin", () => {
+  const s = sketch(4); // Vormauerung 0,20 m breit an der linken Wand
+  const piece = s.deductions[0]!.pieces[0]!;
+  const xs = piece.points.split(" ").map((p) => Number(p.split(",")[0]));
+  assert.ok(piece.label.x > Math.max(...xs), "Buchstabe rechts neben der Vormauerung");
+});
+
+test("Alles liegt im Zeichenbereich", () => {
+  rooms.forEach((_, i) => {
+    const s = sketch(i);
+    s.dimensions.forEach((d) =>
+      d.texts.forEach((t) => {
+        assert.ok(t.x > 0 && t.x < s.width && t.y > 0 && t.y < s.height, `${rooms[i]!.number}`);
+      }),
+    );
+  });
+});
+
+test("Ohne Umriss keine Skizze", () => {
+  assert.equal(
+    buildSketch({
+      sourceId: "x",
+      frameAngleDeg: 0,
+      outline: [],
+      parts: [],
+      deductions: [],
+      cadResult: 0,
+      notes: [],
+    }),
+    null,
+  );
+});
