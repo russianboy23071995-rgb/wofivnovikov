@@ -62,6 +62,8 @@ export interface RoomItem {
   factor: Factor;
   /** Anrechnungsfaktor für Abzüge und Dachschrägen (manuell nachtragen). */
   deductionFactor: Factor;
+  /** Anrechnungsfaktor je Teilfläche (Grundflächenzeile, Schlüssel = Index in calculationLines); fehlt = 100 %. */
+  partFactors?: Record<number, Factor>;
   /** Anrechnungsfaktor je Abzugszeile (Schlüssel = Index in calculationLines). */
   deductionFactors?: Record<number, Factor>;
   /** Bezeichnung je Abzugszeile (z. B. Fensternische), Schlüssel = Index in calculationLines. */

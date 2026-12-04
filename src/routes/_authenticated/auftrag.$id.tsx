@@ -12,6 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
 import { Button } from "@/components/ui/button";
@@ -813,7 +814,7 @@ function Index() {
                         />
                       </th>
                       <th className="py-2 pr-2">Faktor</th>
-                      <th className="py-2 pr-2">Abzüge nach WoFlV</th>
+                      <th className="py-2 pr-2">Teilflächen und Abzüge nach WoFlV</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -824,6 +825,9 @@ function Index() {
                       );
                       const breakdown = roomBreakdown(room);
                       const lineInfo = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
+                      const baseLines = toCalcLines(room.calculationLines, room.measureDigits).filter(
+                        (line) => !line.deduction && !line.section,
+                      );
                       return (
                         <tr
                           key={room.id}
@@ -905,6 +909,16 @@ function Index() {
                               <option value="usable">{AREA_LABEL.usable}</option>
                               <option value="none">{AREA_LABEL.none}</option>
                             </select>
+                            {room.cad && !(room.confirmed?.kind && room.confirmed?.factor) ? (
+                              <button
+                                type="button"
+                                className="mt-1 block text-left text-xs text-primary underline-offset-2 hover:underline"
+                                title="Flächenart und Faktor wie von Novikov CAD vorgeschlagen bestätigen"
+                                onClick={() => updateRoom(room.id, { areaKind: room.areaKind, factor: room.factor })}
+                              >
+                                CAD-Vorschlag: {AREA_LABEL[room.areaKind]} · {room.factor} übernehmen
+                              </button>
+                            ) : null}
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
                             <select
@@ -931,6 +945,41 @@ function Index() {
                             </label>
                           </td>
                           <td className="py-1 pr-2" onClick={(event) => event.stopPropagation()}>
+                            {baseLines.length > 0 ? (
+                              <div className="mb-1 flex flex-col gap-0.5" title="Anrechnungsfaktor je Teilfläche (Standard 100 %)">
+                                {baseLines.map((line, n) => (
+                                  <div key={line.sourceIndex} className="flex items-center gap-2 font-mono text-xs">
+                                    <span className="w-4 text-right text-muted-foreground">{n + 1}</span>
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {line.body}
+                                      {lineInfo.get(line.sourceIndex) ? (
+                                        <span className="text-muted-foreground">
+                                          {" "}= {formatNumber(lineInfo.get(line.sourceIndex)!.value)} m²
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                    <select
+                                      className={cn(selectClass, "h-7 w-20 shrink-0 text-xs")}
+                                      value={room.partFactors?.[line.sourceIndex] ?? "100 %"}
+                                      onChange={(event) =>
+                                        updateRoom(room.id, {
+                                          partFactors: {
+                                            ...(room.partFactors ?? {}),
+                                            [line.sourceIndex]: event.target.value as Factor,
+                                          },
+                                        })
+                                      }
+                                    >
+                                      <option value="100 %">100 %</option>
+                                      <option value="75 %">75 %</option>
+                                      <option value="50 %">50 %</option>
+                                      <option value="25 %">25 %</option>
+                                      <option value="0 %">0 %</option>
+                                    </select>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
                             {room.terrace ? (
                               <span className="block text-center text-xs text-muted-foreground">Terrasse: Grundfläche × Faktor</span>
                             ) : hasDeductions ? (

@@ -1,6 +1,7 @@
 /** Flächenermittlung nach eigener Rechnung:
  *  Jedes Maß wird kaufmännisch auf 2 Nachkommastellen gerundet, dann gerechnet.
- *  Raumfläche = Σ Grundflächen − Σ (Abzugsfläche × Abzugsfaktor), Ergebnis kaufmännisch auf 2 Stellen.
+ *  Raumfläche = Σ (Grundfläche × Faktor der Teilfläche) − Σ (Abzugsfläche × Abzugsfaktor), Ergebnis kaufmännisch auf 2 Stellen.
+ *  Der Faktor der Teilfläche fehlt im Normalfall (= 100 %).
  *  Ausnahme Terrasse: Grundfläche × Raumfaktor, Abzüge entfallen.
  *  Sonst ist der Raum-Anrechnungsfaktor nur Information für den Kunden und wird nicht eingerechnet.
  *
@@ -179,6 +180,7 @@ export interface AreaBreakdown {
 
 export function roomBreakdown(
   room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & {
+    partFactors?: RoomItem["partFactors"];
     factor?: string;
     terrace?: boolean;
     measureDigits?: 2 | 3;
@@ -199,13 +201,13 @@ export function roomBreakdown(
     let v = lineValue(t, room.measureDigits ?? 2);
     if (v === null) return;
     if (!inDed && splitLine(t).marker === "-") v = -v;
-    const factor = inDed ? pct(room.deductionFactors?.[i]) : 1;
+    const factor = pct(inDed ? room.deductionFactors?.[i] : room.partFactors?.[i]);
     lines.push({ sourceIndex: i, deduction: inDed, value: v, factor });
     if (inDed) {
       if (!room.terrace) deductions += v * factor;
     } else {
       baseParsed = true;
-      base += v;
+      base += v * factor;
     }
   });
   if (!baseParsed) base = room.rawArea;

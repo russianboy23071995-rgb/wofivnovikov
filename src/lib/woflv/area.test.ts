@@ -84,3 +84,14 @@ test("Beispiel Dachgeschoss: Dreieck, Trapez, Schornstein, 1–2-m-Zone 50 %", (
   };
   assert.equal(roomArea(room), 25.31);
 });
+
+test("Anrechnungsfaktor je Teilfläche: fehlt = 100 %, sonst gewichtet", () => {
+  const room = {
+    rawArea: 0,
+    calculationLines: ["4,00 m x 2,00 m", "+ 2,00 m x 1,00 m", "Abzüge und Dachschrägen:", "- 1,00 m x 1,00 m"],
+    deductionFactors: { 3: "100 %" as const },
+  };
+  assert.equal(roomArea(room), 9);
+  assert.equal(roomArea({ ...room, partFactors: { 1: "50 %" as const } }), 8);
+  assert.equal(roomArea({ ...room, partFactors: { 0: "0 %" as const, 1: "100 %" as const } }), 1);
+});

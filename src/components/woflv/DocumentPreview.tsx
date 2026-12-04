@@ -73,6 +73,8 @@ const ROOM_HEAD = (
 function RoomRow({ room, index }: { room: RoomItem; index: number }) {
   const lines = calcLinesFor(room);
   const area = roomArea(room);
+  // Faktor je Teilfläche nur zeigen, wenn mindestens eine Teilfläche nicht voll zählt
+  const showPartFactors = Object.values(room.partFactors ?? {}).some((f) => f !== "100 %");
   return (
     <tr>
       <td className="col-room">{String(index + 1).padStart(2, "0")}</td>
@@ -115,7 +117,9 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
                   ? room.factor.replace(" ", "")
                   : line.deduction && !line.section
                     ? deductionFactorFor(room.deductionFactors, line.sourceIndex).replace(" ", "")
-                    : "\u00a0"}
+                    : showPartFactors && !line.section
+                      ? (room.partFactors?.[line.sourceIndex] ?? "100 %").replace(" ", "")
+                      : "\u00a0"}
               </span>
             </span>
           </span>
