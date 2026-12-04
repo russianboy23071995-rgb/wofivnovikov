@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
+import { RoomSketch } from "@/components/woflv/RoomSketch";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -83,6 +84,7 @@ function Index() {
   const { names: deductionNameOptions, factors: deductionNameFactors } = useDeductionNames();
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [busy, setBusy] = useState(false);
+  const [sketchRoomId, setSketchRoomId] = useState<string | null>(null);
   const [prefaceOpen, setPrefaceOpen] = useState(false);
   const [prefaceDraft, setPrefaceDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
@@ -857,7 +859,21 @@ function Index() {
                               onChange={() => undefined}
                             />
                           </td>
-                          <td className="py-1 pr-2 text-muted-foreground">{room.number}</td>
+                          <td className="py-1 pr-2 text-muted-foreground">
+                            {room.number}
+                            {room.cad ? (
+                              <button
+                                type="button"
+                                className="block text-xs text-primary underline-offset-2 hover:underline"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setSketchRoomId(room.id);
+                                }}
+                              >
+                                Skizze
+                              </button>
+                            ) : null}
+                          </td>
 
                           <td className="py-1 pr-2">
                             <Input
@@ -1078,6 +1094,37 @@ function Index() {
           </section>
         </main>
       )}
+
+      <Dialog open={sketchRoomId !== null} onOpenChange={(open) => !open && setSketchRoomId(null)}>
+        <DialogContent className="max-w-xl">
+          {(() => {
+            const room = rooms.find((r) => r.id === sketchRoomId);
+            if (!room?.cad) return null;
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle>
+                    {room.number} {room.name}
+                  </DialogTitle>
+                  <DialogDescription>
+                    Skizze aus Novikov CAD: Teilflächen 1, 2 …, Abzüge farbig mit Buchstaben, Maße in m.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex justify-center rounded-md border border-border bg-white p-4">
+                  <RoomSketch cad={room.cad} name={room.name} scale={1.4} />
+                </div>
+                {room.cad.notes.length > 0 ? (
+                  <ul className="list-disc pl-5 text-xs text-muted-foreground">
+                    {room.cad.notes.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={prefaceOpen} onOpenChange={setPrefaceOpen}>
         <DialogContent className="max-w-3xl">
