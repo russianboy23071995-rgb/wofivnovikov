@@ -180,8 +180,8 @@ export interface AreaBreakdown {
 
 export function roomBreakdown(
   room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & {
-    partFactors?: RoomItem["partFactors"];
     factor?: string;
+    factorChanged?: boolean;
     terrace?: boolean;
     measureDigits?: 2 | 3;
   },
@@ -201,7 +201,12 @@ export function roomBreakdown(
     let v = lineValue(t, room.measureDigits ?? 2);
     if (v === null) return;
     if (!inDed && splitLine(t).marker === "-") v = -v;
-    const factor = pct(inDed ? room.deductionFactors?.[i] : room.partFactors?.[i]);
+    // Grundflächenzeilen: Raumfaktor (nur mit Haken „Ändern“); Terrassen erst nach der Summe
+    const factor = inDed
+      ? pct(room.deductionFactors?.[i])
+      : room.terrace
+        ? 1
+        : pct(roomFactor({ factor: room.factor ?? "100 %", factorChanged: room.factorChanged }));
     lines.push({ sourceIndex: i, deduction: inDed, value: v, factor });
     if (inDed) {
       if (!room.terrace) deductions += v * factor;
@@ -210,7 +215,10 @@ export function roomBreakdown(
       base += v * factor;
     }
   });
-  if (!baseParsed) base = room.rawArea;
+  if (!baseParsed) {
+    base = room.rawArea;
+    if (!room.terrace) base *= pct(roomFactor({ factor: room.factor ?? "100 %", factorChanged: room.factorChanged }));
+  }
   if (room.terrace) base *= pct(room.factor);
   const area = roundCommercial(base - deductions);
   return { base, deductions, area: Math.max(0, area), lines };
@@ -223,7 +231,11 @@ export function sumAreas(values: number[]): number {
   return roundCommercial(values.reduce((s, v) => s + v, 0));
 }
 
-/** Raumfaktor zur Anzeige: wirkt nur bei Terrassen, sonst immer 100 %. */
-export function roomFactor(room: Pick<RoomItem, "terrace" | "factor">): string {
-  return room.terrace ? room.factor : "100 %";
+/** Wirksamer Raumfaktor: bei Terrassen und mit Haken „Ändern“ der gewählte, sonst 100 %. */
+export function roomFactor(room: {
+  factor: string;
+  terrace?: boolean | undefined;
+  factorChanged?: boolean | undefined;
+}): string {
+  return room.terrace || room.factorChanged ? room.factor : "100 %";
 }

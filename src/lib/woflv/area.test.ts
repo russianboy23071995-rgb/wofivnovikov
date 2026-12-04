@@ -85,19 +85,22 @@ test("Beispiel Dachgeschoss: Dreieck, Trapez, Schornstein, 1–2-m-Zone 50 %", (
   assert.equal(roomArea(room), 25.31);
 });
 
-test("Anrechnungsfaktor je Teilfläche: fehlt = 100 %, sonst gewichtet", () => {
+test("Raumfaktor mit Haken „Ändern“: Grundfläche × Faktor, Abzüge bleiben", () => {
   const room = {
     rawArea: 0,
     calculationLines: ["4,00 m x 2,00 m", "+ 2,00 m x 1,00 m", "Abzüge und Dachschrägen:", "- 1,00 m x 1,00 m"],
     deductionFactors: { 3: "100 %" as const },
   };
   assert.equal(roomArea(room), 9);
-  assert.equal(roomArea({ ...room, partFactors: { 1: "50 %" as const } }), 8);
-  assert.equal(roomArea({ ...room, partFactors: { 0: "0 %" as const, 1: "100 %" as const } }), 1);
+  // ohne Haken zählt ein gesetzter Faktor nicht
+  assert.equal(roomArea({ ...room, factor: "50 %" }), 9);
+  assert.equal(roomArea({ ...room, factor: "50 %", factorChanged: true }), 4);
+  assert.equal(roomArea({ ...room, factor: "25 %", factorChanged: true }), 1.5);
 });
 
-test("Raumfaktor wirkt nur bei Terrassen, sonst 100 %", () => {
+test("Raumfaktor wirkt nur bei Terrassen oder mit Haken „Ändern“, sonst 100 %", () => {
   assert.equal(roomFactor({ terrace: false, factor: "50 %" }), "100 %");
   assert.equal(roomFactor({ factor: "50 %" }), "100 %");
   assert.equal(roomFactor({ terrace: true, factor: "50 %" }), "50 %");
+  assert.equal(roomFactor({ factorChanged: true, factor: "25 %" }), "25 %");
 });
