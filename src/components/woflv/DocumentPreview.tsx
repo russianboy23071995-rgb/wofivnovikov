@@ -17,14 +17,14 @@ import {
   toCalcLines,
   toPrefaceBlocks,
 } from "@/lib/woflv/format";
-import { roomArea, roomFactor, sumAreas } from "@/lib/woflv/area";
+import { negligibleParts, roomArea, roomFactor, sumAreas } from "@/lib/woflv/area";
 import { exportDeductionName } from "@/lib/woflv/room-card";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
 
 const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean; measureDigits?: 2 | 3 }) =>
-  toCalcLines(room.calculationLines, room.measureDigits).filter(
+  toCalcLines(room.calculationLines, room.measureDigits, negligibleParts(room)).filter(
     (l) => !room.terrace || !(l.deduction || (l.section && !l.base)),
   );
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";

@@ -4,7 +4,7 @@
  *
  *  Reine Funktion: liefert ein Zeichenmodell in SVG-Einheiten; die Darstellung macht RoomSketch.tsx. */
 
-import { roundCommercial } from "./area";
+import { MIN_PART_AREA, roundCommercial } from "./area";
 import type { CadDeductionKind, CadPoint, CadRoomGeometry } from "./types";
 
 /** Farben je Abzugsart: Strich der Schraffur, heller Grund, Schrift des Buchstabens. */
@@ -84,6 +84,15 @@ function bounds(points: CadPoint[]) {
   };
 }
 
+function polygonArea(points: CadPoint[]): number {
+  let a = 0;
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length]!;
+    a += p[0] * q[1] - q[0] * p[1];
+  });
+  return a / 2;
+}
+
 function centroid(points: CadPoint[]): CadPoint {
   let a = 0;
   let cx = 0;
@@ -117,7 +126,9 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
   const Y = (y: number) => PAD + (b.maxY - y) * s;
   const pts = (poly: CadPoint[]) => poly.map(([x, y]) => `${r(X(x))},${r(Y(y))}`).join(" ");
 
-  const parts = cad.parts.map((part) => {
+  // Teilflächen unter 0,01 m² (Zeichenungenauigkeit) weder zeichnen noch nummerieren
+  const keptParts = cad.parts.filter((p) => Math.abs(polygonArea(p.polygon)) >= MIN_PART_AREA);
+  const parts = keptParts.map((part, n) => {
     const pb = bounds(part.polygon);
     if (part.shape === "triangle") {
       const [cx, cy] = centroid(part.polygon);
@@ -126,7 +137,7 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
         label: {
           x: r(X(cx)),
           y: r(Y(cy) + 4.5),
-          text: String(part.index),
+          text: String(n + 1),
           anchor: "middle" as const,
         },
       };
@@ -137,7 +148,7 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
       label: {
         x: r(X(pb.maxX) - 7),
         y: r(Y(pb.minY) - 7),
-        text: String(part.index),
+        text: String(n + 1),
         anchor: "end" as const,
       },
     };
@@ -184,7 +195,7 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
     .filter((d) => d.pieces.length > 0);
 
   // Kettenbemaßung: nur Kanten auf der Umrisshülle, geteilt an den Ecken der Teilflächen
-  const splitPoints = cad.parts.flatMap((p) => p.polygon);
+  const splitPoints = keptParts.flatMap((p) => p.polygon);
   const dimensions: SketchDimension[] = [];
   outline.forEach((p, i) => {
     const q = outline[(i + 1) % outline.length]!;

@@ -52,7 +52,12 @@ export interface CalcLine {
 }
 
 /** Wandelt gespeicherte Rechenweg-Zeilen in Anzeigezeilen (wie in der PDF-Vorlage). */
-export function toCalcLines(lines: string[], digits: 2 | 3 = 2): CalcLine[] {
+export function toCalcLines(
+  lines: string[],
+  digits: 2 | 3 = 2,
+  /** ausgelassene Zeilen, z. B. Teilflächen unter 0,01 m² (negligibleParts) */
+  skip?: Set<number>,
+): CalcLine[] {
   const result: CalcLine[] = [];
   let lineInSection = 0;
   let inDeductions = false;
@@ -62,6 +67,7 @@ export function toCalcLines(lines: string[], digits: 2 | 3 = 2): CalcLine[] {
   }
 
   lines.forEach((raw, sourceIndex) => {
+    if (skip?.has(sourceIndex)) return;
     const line = roundCalculationText(raw.trim(), digits);
     if (!line) return;
 
@@ -78,7 +84,8 @@ export function toCalcLines(lines: string[], digits: 2 | 3 = 2): CalcLine[] {
       return;
     }
     if (line.startsWith("+ ")) {
-      result.push({ prefix: "+", body: line.slice(2).trim(), sourceIndex, deduction });
+      // nach ausgelassener erster Zeile beginnt der Abschnitt ohne „+“
+      result.push({ prefix: lineInSection === 0 && skip?.size ? "" : "+", body: line.slice(2).trim(), sourceIndex, deduction });
       lineInSection += 1;
       return;
     }

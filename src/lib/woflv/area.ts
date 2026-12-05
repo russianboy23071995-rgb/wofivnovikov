@@ -162,6 +162,27 @@ export function lineValue(raw: string, digits = 2): number | null {
   return evaluate(tokens, digits);
 }
 
+/** Teilflächen unter 0,01 m² sind Mess- oder Zeichenungenauigkeiten: Sie zählen nicht und werden nicht aufgeführt. */
+export const MIN_PART_AREA = 0.01;
+
+/** Indizes der Grundflächenzeilen (calculationLines) unter MIN_PART_AREA. */
+export function negligibleParts(room: { calculationLines: string[]; measureDigits?: 2 | 3 | undefined }): Set<number> {
+  const skip = new Set<number>();
+  let inDed = false;
+  room.calculationLines.forEach((raw, i) => {
+    const t = raw.trim();
+    if (!t) return;
+    if (t.startsWith("Abzüge")) {
+      inDed = true;
+      return;
+    }
+    if (inDed) return;
+    const v = lineValue(t, room.measureDigits ?? 2);
+    if (v !== null && Math.abs(v) < MIN_PART_AREA) skip.add(i);
+  });
+  return skip;
+}
+
 export interface LineBreakdown {
   sourceIndex: number;
   deduction: boolean;
@@ -200,6 +221,10 @@ export function roomBreakdown(
     }
     let v = lineValue(t, room.measureDigits ?? 2);
     if (v === null) return;
+    if (!inDed && Math.abs(v) < MIN_PART_AREA) {
+      baseParsed = true; // erkannt, aber nicht nennenswert
+      return;
+    }
     if (!inDed && splitLine(t).marker === "-") v = -v;
     // Grundflächenzeilen: Raumfaktor (nur mit Haken „Ändern“); Terrassen erst nach der Summe
     const factor = inDed

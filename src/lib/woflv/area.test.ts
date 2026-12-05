@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { roomArea, roomFactor, lineValue, roundCommercial } from "./area";
+import { negligibleParts, roomArea, roomFactor, lineValue, roundCommercial } from "./area";
+import { toCalcLines } from "./format";
 
 const buero = {
   rawArea: 16.96, factor: "100 %" as const,
@@ -103,4 +104,23 @@ test("Raumfaktor wirkt nur bei Terrassen oder mit Haken „Ändern“, sonst 100
   assert.equal(roomFactor({ factor: "50 %" }), "100 %");
   assert.equal(roomFactor({ terrace: true, factor: "50 %" }), "50 %");
   assert.equal(roomFactor({ factorChanged: true, factor: "25 %" }), "25 %");
+});
+
+test("Teilflächen unter 0,01 m² zählen nicht und werden nicht aufgeführt", () => {
+  const room = {
+    rawArea: 0,
+    measureDigits: 3 as const,
+    calculationLines: ["0,005 m x 1,5 m", "+ 4,00 m x 2,00 m", "+ 0,09 m x 0,1 m", "+ 0,1 m x 0,1 m"],
+    deductionFactors: {},
+  };
+  assert.deepEqual([...negligibleParts(room)], [0, 2]);
+  assert.equal(roomArea(room), 8.01);
+  const shown = toCalcLines(room.calculationLines, 3, negligibleParts(room));
+  assert.deepEqual(
+    shown.filter((l) => !l.section).map((l) => [l.prefix, l.body]),
+    [
+      ["", "4,00 m x 2,00 m"],
+      ["+", "0,10 m x 0,10 m"],
+    ],
+  );
 });
