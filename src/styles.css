@@ -619,6 +619,7 @@
 /* Kopfzeile und Bezeichnung dürfen umbrechen; Zahlen und Rechenweg bleiben einzeilig */
 .rk-rt th { white-space: normal; vertical-align: bottom; line-height: 1.2; }
 .rk-rt td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+.rk-rt td.over { font-size: 9px; font-style: italic; color: #5e5e5e; overflow: visible; }
 .rk-rt td { border-bottom: 1px solid #f1f1f1; }
 .rk-rt .n { text-align: right; }
 .rk-rt .sub td { color: #5e5e5e; font-size: 10px; padding-top: 1px; padding-bottom: 1px; border-bottom: none; }

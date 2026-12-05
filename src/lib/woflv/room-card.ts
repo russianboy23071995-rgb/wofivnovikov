@@ -33,6 +33,8 @@ export interface CardDeduction {
   area: number;
   factor: string;
   deducted: number;
+  /** Grundfläche ≤ 0,10 m², nicht abgezogen (§ 3 Abs. 3 Nr. 1 WoFlV) */
+  overmeasured: boolean;
   pieces: CardDeductionPiece[];
 }
 
@@ -67,6 +69,14 @@ export function kindFromName(name: string | undefined): CadDeductionKind {
   if (/treppe/.test(n)) return "stair";
   return "other";
 }
+
+/** § 3 Abs. 3 Nr. 1 WoFlV: Schornsteine, Pfeiler, Säulen, Vormauerungen und Bekleidungen werden nur
+ *  abgezogen, wenn ihre Grundfläche mehr als 0,1 m² beträgt; kleinere werden übermessen (Faktor 0 %). */
+export const OVERMEASURE_MAX_AREA = 0.1;
+export function isOvermeasured(kind: CadDeductionKind, area: number): boolean {
+  return (kind === "chimney" || kind === "lining") && area > 0 && area <= OVERMEASURE_MAX_AREA + 1e-9;
+}
+export const OVERMEASURED_LABEL = "übermessen";
 
 /** Bezeichnung im Exportdokument: Höhenbereiche immer als lichte Raumhöhe,
  *  Vormauerungen mit dem Zusatz Vorbauwand. Eigene Bezeichnungen mit diesen Angaben bleiben. */
@@ -124,6 +134,7 @@ export function buildRoomCard(room: RoomItem): RoomCard {
       const area = pieceInfo.reduce((s, p) => s + p.value, 0);
       const deducted = pieceInfo.reduce((s, p) => s + p.value * pctValue(p.factor), 0);
       const multi = pieceInfo.length > 1;
+      const overmeasured = isOvermeasured(ded.kind, area) && deducted === 0;
       deductions.push({
         letter: ded.letter,
         kind: ded.kind,
@@ -132,8 +143,9 @@ export function buildRoomCard(room: RoomItem): RoomCard {
           ? pieceInfo.map((_, i) => `${ded.letter}${subscript(i + 1)}`).join(" + ")
           : (pieceInfo[0]?.calc ?? ""),
         area,
-        factor: same ? (pieceInfo[0]?.factor ?? "100 %") : "",
+        factor: overmeasured ? OVERMEASURED_LABEL : same ? (pieceInfo[0]?.factor ?? "100 %") : "",
         deducted,
+        overmeasured,
         pieces: multi
           ? pieceInfo.map((p, i) => ({
               label: ded.letter,
@@ -150,14 +162,18 @@ export function buildRoomCard(room: RoomItem): RoomCard {
       const v = values.get(l.sourceIndex);
       const name = nameOf(l.sourceIndex);
       const factor = pctText(room.deductionFactors?.[l.sourceIndex]);
+      const kind = kindFromName(name);
+      const deducted = (v?.value ?? 0) * pctValue(factor);
+      const overmeasured = isOvermeasured(kind, v?.value ?? 0) && deducted === 0;
       deductions.push({
         letter: letterFor(i),
-        kind: kindFromName(name),
+        kind,
         name: exportDeductionName(name || "Abzug"),
         calc: l.body,
         area: v?.value ?? 0,
-        factor,
-        deducted: (v?.value ?? 0) * pctValue(factor),
+        factor: overmeasured ? OVERMEASURED_LABEL : factor,
+        deducted,
+        overmeasured,
         pieces: [],
       });
     });
