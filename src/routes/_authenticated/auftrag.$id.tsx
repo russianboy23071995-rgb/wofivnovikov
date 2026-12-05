@@ -38,7 +38,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { formatArea, formatNumber, toCalcLines } from "@/lib/woflv/format";
 import { parseWoflvWorkbook, type ParsedRoom } from "@/lib/woflv/parse";
 import { applyCadInfo, CadImportError, isWoflvJsonFile, readWoflvJson, type CadImportResult } from "@/lib/woflv/cad-import";
-import { roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
+import { negligibleParts, roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
 import type { AreaKind, CadDeductionKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 import { DEDUCTION_COLORS, subscript } from "@/lib/woflv/sketch";
 import { kindFromName, letterFor } from "@/lib/woflv/room-card";
@@ -870,7 +870,7 @@ function Index() {
                       );
                       const breakdown = roomBreakdown(room);
                       const lineInfo = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
-                      const calcLines = toCalcLines(room.calculationLines, room.measureDigits);
+                      const calcLines = toCalcLines(room.calculationLines, room.measureDigits, negligibleParts(room));
                       const baseLines = calcLines.filter((line) => !line.deduction && !line.section);
                       const dedLines = calcLines.filter((line) => line.deduction && !line.section);
                       const dedMeta = deductionMeta(room, dedLines.map((l) => l.sourceIndex));
@@ -958,7 +958,7 @@ function Index() {
                           </td>
                           <td
                             className="whitespace-nowrap py-1 pr-2 text-right align-top"
-                            title={toCalcLines(room.calculationLines, room.measureDigits).map((l) => `${l.prefix} ${l.body}`.trim()).join("\n")}
+                            title={calcLines.map((l) => `${l.prefix} ${l.body}`.trim()).join("\n")}
                           >
                             <div className="font-medium">{formatArea(breakdown.area)}</div>
                             {hasDeductions && !room.terrace ? (

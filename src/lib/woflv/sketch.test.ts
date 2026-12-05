@@ -85,3 +85,20 @@ test("Ohne Umriss keine Skizze", () => {
     null,
   );
 });
+
+test("Teilfläche unter 0,01 m² wird nicht gezeichnet, Nummern rücken auf", () => {
+  const cad = {
+    sourceId: "x",
+    frameAngleDeg: 0,
+    outline: [[0, 0], [4, 0], [4, 2], [0, 2]] as [number, number][],
+    parts: [
+      { index: 1, shape: "rect" as const, a: 0.004, b: 2, polygon: [[0, 0], [0.004, 0], [0.004, 2], [0, 2]] as [number, number][], line: 0 },
+      { index: 2, shape: "rect" as const, a: 3.996, b: 2, polygon: [[0.004, 0], [4, 0], [4, 2], [0.004, 2]] as [number, number][], line: 1 },
+    ],
+    deductions: [],
+    cadResult: 8,
+    notes: [],
+  };
+  const model = buildSketch(cad as never)!;
+  assert.deepEqual(model.parts.map((p) => p.label.text), ["1"]);
+});

@@ -3,7 +3,7 @@
  *  Ergebnisband und Flächenkasten. Funktioniert mit und ohne Geometrie aus Novikov CAD:
  *  ohne CAD wird jede Abzugszeile ein eigener Buchstabe, die Art folgt aus der Bezeichnung. */
 
-import { roomBreakdown, roomFactor, roundCommercial } from "./area";
+import { negligibleParts, roomBreakdown, roomFactor, roundCommercial } from "./area";
 import { toCalcLines } from "./format";
 import type { AreaKind, CadDeductionKind, RoomItem } from "./types";
 
@@ -86,7 +86,7 @@ const pctValue = (f: string | undefined) => {
 export function buildRoomCard(room: RoomItem): RoomCard {
   const breakdown = roomBreakdown(room);
   const values = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
-  const lines = toCalcLines(room.calculationLines, room.measureDigits);
+  const lines = toCalcLines(room.calculationLines, room.measureDigits, negligibleParts(room));
   const triangleLines = new Set(
     (room.cad?.parts ?? []).filter((p) => p.shape === "triangle").map((p) => p.line),
   );
