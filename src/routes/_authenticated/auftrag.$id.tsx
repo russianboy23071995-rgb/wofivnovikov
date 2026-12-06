@@ -15,6 +15,8 @@ import { toast } from "sonner";
 
 import { DocumentPreview } from "@/components/woflv/DocumentPreview";
 import { RoomSketch } from "@/components/woflv/RoomSketch";
+import { VolumePanel } from "@/components/woflv/VolumePanel";
+import { computeVolume } from "@/lib/woflv/volume";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -382,6 +384,13 @@ function Index() {
         },
       );
       return;
+    }
+    if (project.volume?.enabled) {
+      const problems = computeVolume(project.volume).problems;
+      if (problems.length > 0) {
+        toast.error("Export gesperrt: Umbauter Raum unvollständig.", { description: problems[0] });
+        return;
+      }
     }
     window.print();
   }
@@ -1203,6 +1212,12 @@ function Index() {
                 </table>
               </div>
             </div>
+
+            <VolumePanel
+              volume={project.volume}
+              floorNames={floors.filter((floor) => rooms.some((room) => room.floorId === floor.id)).map((floor) => floor.name)}
+              onChange={(volume) => setProject((prev) => ({ ...prev, volume }))}
+            />
           </section>
 
           <section
@@ -1215,7 +1230,7 @@ function Index() {
               title="Vorschau in der Breite ziehen"
             />
             <div className="doc-scale" style={{ transform: `scale(${previewScale})` }}>
-              <DocumentPreview info={info} floors={floors} rooms={rooms} />
+              <DocumentPreview info={info} floors={floors} rooms={rooms} volume={project.volume} />
             </div>
           </section>
         </main>

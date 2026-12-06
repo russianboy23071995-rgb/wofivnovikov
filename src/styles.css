@@ -355,6 +355,7 @@
   font-weight: 700;
   line-height: 1.3;
 }
+.doc-title-extra { margin-top: 0.12cm; font-size: 11pt; font-weight: 500; }
 
 .doc-h2 {
   font-size: 10pt;
@@ -614,6 +615,7 @@
 .rk-rt td:last-child, .rk-rt th:last-child { padding-right: 8px; }
 .rk-rt .w1 { width: 44px; } .rk-rt .w3 { width: 140px; } .rk-rt .w4 { width: 66px; } .rk-rt .w5 { width: 70px; } .rk-rt .w6 { width: 72px; }
 .rk-rb.no-sketch .rk-rt .w3 { width: 190px; }
+.rk-rt.vol .w3 { width: 178px; }
 .rk-rt th { font-size: 9.5px; font-weight: 700; color: #5e5e5e; text-align: left; border-bottom: 1px solid #e3e3e3; background: none; border-left: none; border-right: none; border-top: none; }
 .rk-rt th i { font-style: normal; font-weight: 400; }
 /* Kopfzeile und Bezeichnung dürfen umbrechen; Zahlen und Rechenweg bleiben einzeilig */

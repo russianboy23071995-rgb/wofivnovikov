@@ -6,6 +6,7 @@ import stampSignature from "@/assets/stamp_signature.png.asset.json";
 import { Paginated, type DocBlock, type DocSection } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RoomSketch } from "@/components/woflv/RoomSketch";
+import { volumeBlocks } from "@/components/woflv/VolumeSection";
 import { roomArea, sumAreas } from "@/lib/woflv/area";
 import { COMPANY_NAME } from "@/lib/woflv/defaults";
 import { formatArea, formatNumber } from "@/lib/woflv/format";
@@ -17,12 +18,13 @@ import {
   type RoomCard,
 } from "@/lib/woflv/room-card";
 import { DEDUCTION_COLORS } from "@/lib/woflv/sketch";
-import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
+import type { FloorItem, ObjectInfo, RoomItem, VolumeCalc } from "@/lib/woflv/types";
 
 interface Props {
   info: ObjectInfo;
   floors: FloorItem[];
   rooms: RoomItem[];
+  volume?: VolumeCalc | undefined;
 }
 
 const KIND_CLASS = { living: "liv", usable: "use", none: "" } as const;
@@ -376,7 +378,7 @@ function Legend() {
   );
 }
 
-export function RaumkarteDocument({ info, floors, rooms }: Props) {
+export function RaumkarteDocument({ info, floors, rooms, volume }: Props) {
   const usedFloors = floors.filter((floor) => rooms.some((room) => room.floorId === floor.id));
   const cards = new Map(rooms.map((room) => [room.id, buildRoomCard(room)]));
   const areaOf = (room: RoomItem, kind: "living" | "usable") =>
@@ -393,7 +395,7 @@ export function RaumkarteDocument({ info, floors, rooms }: Props) {
   const totalLiving = sumAreas(floorTotals.map((t) => t.living));
   const totalUsable = sumAreas(floorTotals.map((t) => t.usable));
 
-  const blocks: DocBlock[] = coverBlocks(info);
+  const blocks: DocBlock[] = coverBlocks(info, { volume: !!volume?.enabled });
   blocks.push({ key: "legend", breakBefore: true, node: <Legend /> });
 
   const sections: Record<string, DocSection> = {};
@@ -519,12 +521,15 @@ export function RaumkarteDocument({ info, floors, rooms }: Props) {
     node: <h1 className="rk-h1 rk-summary-h">Zusammenfassung</h1>,
   });
   blocks.push({ key: "rk-summary-living", node: summaryTable("living") });
-  blocks.push({ key: "rk-summary-usable", keepWithNext: true, node: summaryTable("usable") });
+  const vol = volumeBlocks(volume);
+  blocks.push({ key: "rk-summary-usable", keepWithNext: vol.blocks.length === 0, node: summaryTable("usable") });
+  blocks.push(...vol.blocks);
+  Object.assign(sections, vol.sections);
   blocks.push({
     key: "rk-signoff",
     node: (
       <div className="rk-signoff">
-        <div>Berechnung und Aufmaß aufgestellt durch</div>
+        <div>{vol.blocks.length ? "Berechnungen und Aufmaß aufgestellt durch" : "Berechnung und Aufmaß aufgestellt durch"}</div>
         <img src={stampSignature.url} className="doc-stamp" alt={COMPANY_NAME} />
         <div>
           {info.footerLocation}, {info.footerDate}

@@ -103,10 +103,47 @@ export interface ObjectInfo {
   layout?: "raumkarte" | "classic";
 }
 
+/** Umbauter Raum (optional, DIN 277 von 1950, vereinfacht). Maße in m. */
+export interface VolumeStorey {
+  id: string;
+  name: string;
+  /** Außenmaße als Rechtecke a × b */
+  parts: { id: string; name: string; a: number; b: number }[];
+  clearHeight: number;
+  /** Decke inkl. Fußbodenaufbau */
+  slab: number;
+}
+
+export interface VolumeRoof {
+  kind: "none" | "gable" | "hip";
+  /** Traufgrundfläche: Länge in Firstrichtung × Breite */
+  length: number;
+  width: number;
+  /** Neigung der langen Dachflächen in Grad */
+  pitch: number;
+  /** Walmdach: Firstlänge */
+  ridge?: number;
+  /** Firsthöhe über Traufe von Hand (sonst aus der Neigung) */
+  ridgeHeight?: number | null;
+  kneeWall?: number;
+  /** ausgebauter Dachraum zählt voll, sonst ein Drittel */
+  developed: boolean;
+}
+
+export interface VolumeCalc {
+  enabled: boolean;
+  storeys: VolumeStorey[];
+  roof: VolumeRoof;
+  /** Hinweis im PDF (z. B. Herkunft der Maße) */
+  note?: string;
+}
+
 export interface ProjectState {
   info: ObjectInfo;
   floors: FloorItem[];
   rooms: RoomItem[];
+  /** Umbauter Raum – nur im PDF, wenn `enabled`. */
+  volume?: VolumeCalc;
   /** Verknüpftes Angebot (Tabelle angebote). */
   offerId?: string;
 }

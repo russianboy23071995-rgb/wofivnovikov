@@ -43,7 +43,7 @@ export function PageFrame({ page, children }: { page: number; children: ReactNod
 }
 
 /** Deckblatt: Titel, Objekt, Objektbeschreibung, Vorbemerkungen. */
-export function coverBlocks(info: ObjectInfo): DocBlock[] {
+export function coverBlocks(info: ObjectInfo, extra: { volume?: boolean } = {}): DocBlock[] {
   const prefaceBlocks = toPrefaceBlocks(info.prefaceText);
   const blocks: DocBlock[] = [];
 
@@ -54,6 +54,7 @@ export function coverBlocks(info: ObjectInfo): DocBlock[] {
         <div>{DOCUMENT_TITLE_LINE_1}</div>
         <div>{DOCUMENT_TITLE_LINE_2}</div>
         <div>{DOCUMENT_SUBTITLE}</div>
+        {extra.volume ? <div className="doc-title-extra">sowie Berechnung des umbauten Raums</div> : null}
       </div>
     ),
   });

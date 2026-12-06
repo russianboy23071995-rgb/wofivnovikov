@@ -47,6 +47,7 @@ export function normalizeProject(raw: unknown): ProjectState {
     floors: stored.floors?.length ? stored.floors : base.floors,
     rooms: stored.rooms ?? [],
     ...(stored.offerId ? { offerId: stored.offerId } : {}),
+    ...(stored.volume ? { volume: stored.volume } : {}),
   };
 }
 

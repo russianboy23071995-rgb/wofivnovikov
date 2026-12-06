@@ -22,17 +22,20 @@ import { exportDeductionName } from "@/lib/woflv/room-card";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
+import { volumeBlocks } from "@/components/woflv/VolumeSection";
 
 const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean; measureDigits?: 2 | 3 }) =>
   toCalcLines(room.calculationLines, room.measureDigits, negligibleParts(room)).filter(
     (l) => !room.terrace || !(l.deduction || (l.section && !l.base)),
   );
-import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
+import type { FloorItem, ObjectInfo, RoomItem, VolumeCalc } from "@/lib/woflv/types";
 
 interface Props {
   info: ObjectInfo;
   floors: FloorItem[];
   rooms: RoomItem[];
+  /** Umbauter Raum: erscheint nach der Wohnflächenberechnung, wenn gewählt. */
+  volume?: VolumeCalc | undefined;
 }
 
 const ROOM_HEAD = (
@@ -112,7 +115,7 @@ export function DocumentPreview(props: Props) {
 }
 
 /** Bisheriges Tabellen-Layout (eine Zeile je Raum). */
-function ClassicDocument({ info, floors, rooms }: Props) {
+function ClassicDocument({ info, floors, rooms, volume }: Props) {
   const usedFloors = floors.filter((floor) => rooms.some((room) => room.floorId === floor.id));
 
   const areaOf = (room: RoomItem, kind: "living" | "usable") =>
@@ -130,7 +133,7 @@ function ClassicDocument({ info, floors, rooms }: Props) {
   const totalLiving = sumAreas(floorTotals.map((item) => item.living));
   const totalUsable = sumAreas(floorTotals.map((item) => item.usable));
 
-  const blocks: DocBlock[] = coverBlocks(info);
+  const blocks: DocBlock[] = coverBlocks(info, { volume: !!volume?.enabled });
 
   usedFloors.forEach((floor, floorIndex) => {
     const floorRooms = rooms.filter((room) => room.floorId === floor.id);
@@ -232,11 +235,13 @@ function ClassicDocument({ info, floors, rooms }: Props) {
       </>
     ),
   });
+  const vol = volumeBlocks(volume);
+  blocks.push(...vol.blocks);
   blocks.push({
     key: "signoff",
     node: (
       <div className="doc-signoff">
-        <p>Wohnflächenberechnung erstellt durch</p>
+        <p>{volume?.enabled ? "Berechnungen erstellt durch" : "Wohnflächenberechnung erstellt durch"}</p>
         <img src={stampSignature.url} className="doc-stamp" alt={COMPANY_NAME} />
         <p>
           {info.footerLocation}, {info.footerDate}
@@ -266,6 +271,7 @@ function ClassicDocument({ info, floors, rooms }: Props) {
       <Paginated
         blocks={blocks}
         tables={tables}
+        sections={vol.sections}
         renderPage={(body, pageIndex) => <PageFrame page={pageIndex + 1}>{body}</PageFrame>}
       />
     </div>
