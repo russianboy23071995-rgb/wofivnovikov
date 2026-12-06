@@ -64,6 +64,8 @@ const MAX_SCALE = 56;
 const DIM_OFFSET = 16;
 const TEXT_OFFSET = 6;
 const EPS = 1e-6;
+/** Zeichenungenauigkeiten unter 1 cm: Kante gilt noch als Außenkante, kürzere Maßteile entfallen. */
+const DIM_TOL = 0.01;
 
 /** Maß in m, auf halbe Zentimeter gerundet; die dritte Stelle (immer 5) hochgestellt: 4,385 → „4,38“ + „5“. */
 export function measureParts(value: number): { whole: string; sup?: string } {
@@ -202,11 +204,13 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
     const horizontal = Math.abs(p[1] - q[1]) < EPS;
     const vertical = Math.abs(p[0] - q[0]) < EPS;
     if (!horizontal && !vertical) return;
+    // Kanten unter 1 cm (Versatz aus der Zeichnung) nicht bemaßen
+    if (Math.hypot(q[0] - p[0], q[1] - p[1]) < DIM_TOL) return;
     let side: "top" | "bottom" | "left" | "right" | null = null;
-    if (horizontal && Math.abs(p[1] - b.maxY) < EPS) side = "top";
-    else if (horizontal && Math.abs(p[1] - b.minY) < EPS) side = "bottom";
-    else if (vertical && Math.abs(p[0] - b.minX) < EPS) side = "left";
-    else if (vertical && Math.abs(p[0] - b.maxX) < EPS) side = "right";
+    if (horizontal && Math.abs(p[1] - b.maxY) < DIM_TOL) side = "top";
+    else if (horizontal && Math.abs(p[1] - b.minY) < DIM_TOL) side = "bottom";
+    else if (vertical && Math.abs(p[0] - b.minX) < DIM_TOL) side = "left";
+    else if (vertical && Math.abs(p[0] - b.maxX) < DIM_TOL) side = "right";
     if (!side) return;
     // Koordinate entlang der Kante
     const along = (pt: CadPoint) => (horizontal ? pt[0] : pt[1]);
@@ -219,9 +223,13 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
       const t = along(pt);
       if (onLine && t > lo + EPS && t < hi - EPS) stops.push(t);
     });
-    const sorted = [...new Set(stops.map((t) => Math.round(t * 1e6) / 1e6))].sort((a, c) => a - c);
+    // Teilungspunkte, die weniger als 1 cm auseinanderliegen, zusammenfassen (Enden bleiben)
+    const sorted = [...new Set(stops.map((t) => Math.round(t * 1e6) / 1e6))]
+      .sort((a, c) => a - c)
+      .filter((t, k, all) => k === 0 || k === all.length - 1 || (t - all[k - 1]! >= DIM_TOL && hi - t >= DIM_TOL));
 
     if (horizontal) {
+      // alle Maßlinien einer Seite auf gleicher Höhe, auch bei Versatz unter 1 cm
       const y = side === "top" ? PAD - DIM_OFFSET : Y(b.minY) + DIM_OFFSET;
       const ty = side === "top" ? y - TEXT_OFFSET : y + TEXT_OFFSET + 10;
       dimensions.push({

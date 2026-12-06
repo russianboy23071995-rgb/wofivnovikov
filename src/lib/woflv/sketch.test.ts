@@ -108,3 +108,22 @@ test("Maßkette: Millimeter aus der CAD werden auf halbe Zentimeter gerundet", (
   assert.deepEqual(measureParts(3.467), { whole: "3,46", sup: "5" });
   assert.deepEqual(measureParts(2.001), { whole: "2,00" });
 });
+
+test("Versatz unter 1 cm: kein Maß „0,00…“, obere Kante bleibt bemaßt", () => {
+  const outline: [number, number][] = [[0, 0], [3, 0], [3, 2.994], [2, 2.994], [2, 3], [0, 3]];
+  const model = buildSketch({
+    sourceId: "x",
+    frameAngleDeg: 0,
+    outline,
+    parts: [{ index: 1, shape: "rect", a: 3, b: 3, polygon: outline, line: 0 }],
+    deductions: [],
+    cadResult: 9,
+    notes: [],
+  } as never)!;
+  const texts = model.dimensions.flatMap((d) => d.texts.map((t) => t.whole));
+  assert.ok(!texts.some((t) => t.startsWith("0,0")), texts.join(" "));
+  assert.deepEqual(
+    model.dimensions.filter((d) => d.side === "top").flatMap((d) => d.texts.map((t) => t.whole)).sort(),
+    ["1,00", "2,00"],
+  );
+});

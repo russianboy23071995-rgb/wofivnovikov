@@ -24,7 +24,7 @@ export interface DocBlock {
 
 export interface DocSection {
   className?: string;
-  /** Kopf des Abschnitts; `continued` auf Folgeseiten, `fromPage` = Seite (1-basiert) des Beginns. */
+  /** Kopf des Abschnitts; `continued` auf Folgeseiten, `fromPage` = vorherige Seite (1-basiert), sonst die eigene. */
   head: (continued: boolean, fromPage: number) => ReactNode;
   /** Hinweis am Seitenende, wenn der Abschnitt weitergeht; `nextPage` 1-basiert. */
   continueNote?: (nextPage: number) => ReactNode;
@@ -78,7 +78,7 @@ function renderBody(
       const goesOn = !!span && !!ctx && span.last > ctx.pageIndex;
       out.push(
         <div key={`s-${group[0]!.key}`} className={def?.className} data-section-start={measure ? group[0]!.key : undefined}>
-          <div data-section-head>{def?.head(continued, (span?.first ?? 0) + 1)}</div>
+          <div data-section-head>{def?.head(continued, continued ? ctx!.pageIndex : (span?.first ?? 0) + 1)}</div>
           {renderBody(
             group.map(({ section: _section, ...g }) => g),
             tables,
