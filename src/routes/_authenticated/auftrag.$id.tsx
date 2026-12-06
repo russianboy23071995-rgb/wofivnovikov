@@ -41,23 +41,27 @@ import { applyCadInfo, CadImportError, isWoflvJsonFile, readWoflvJson, type CadI
 import { negligibleParts, roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
 import type { AreaKind, CadDeductionKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 import { DEDUCTION_COLORS, subscript } from "@/lib/woflv/sketch";
-import { kindFromName, letterFor } from "@/lib/woflv/room-card";
+import { isOvermeasured, kindFromName, letterFor } from "@/lib/woflv/room-card";
 
 const FACTOR_OPTIONS: Factor[] = ["100 %", "75 %", "50 %", "25 %", "0 %"];
 
 /** Buchstabe (A, C₁ …) und Art je Abzugszeile: aus der CAD-Geometrie, sonst aus der Bezeichnung. */
 function deductionMeta(room: RoomItem, lines: number[]) {
-  const meta = new Map<number, { letter: string; kind: CadDeductionKind }>();
-  room.cad?.deductions.forEach((d) =>
+  // group: alle Zeilen desselben Bauteils (C₁ + C₂), für die 0,10-m²-Grenze zählt die Summe
+  const meta = new Map<number, { letter: string; kind: CadDeductionKind; group: number[] }>();
+  room.cad?.deductions.forEach((d) => {
+    const group = d.pieces.map((p) => p.line);
     d.pieces.forEach((piece) =>
       meta.set(piece.line, {
         letter: d.pieces.length > 1 ? `${d.letter}${subscript(piece.index)}` : d.letter,
         kind: d.kind,
+        group,
       }),
-    ),
-  );
+    );
+  });
   lines.forEach((line, i) => {
-    if (!meta.has(line)) meta.set(line, { letter: letterFor(i), kind: kindFromName(room.deductionNames?.[line]) });
+    if (!meta.has(line))
+      meta.set(line, { letter: letterFor(i), kind: kindFromName(room.deductionNames?.[line]), group: [line] });
   });
   return meta;
 }
@@ -1072,9 +1076,13 @@ function Index() {
                               <div className="flex flex-col gap-1">
                                 {dedLines.map((line) => {
                                   const info = lineInfo.get(line.sourceIndex);
-                                  const meta = dedMeta.get(line.sourceIndex) ?? { letter: "?", kind: "other" as const };
+                                  const meta = dedMeta.get(line.sourceIndex) ?? { letter: "?", kind: "other" as const, group: [line.sourceIndex] };
                                   const color = DEDUCTION_COLORS[meta.kind];
                                   const factor = room.deductionFactors?.[line.sourceIndex];
+                                  const over = isOvermeasured(
+                                    meta.kind,
+                                    meta.group.reduce((sum, l) => sum + (lineInfo.get(l)?.value ?? 0), 0),
+                                  );
                                   return (
                                     <div
                                       key={line.sourceIndex}
@@ -1103,7 +1111,12 @@ function Index() {
                                               ? {
                                                   deductionFactors: {
                                                     ...(room.deductionFactors ?? {}),
-                                                    [line.sourceIndex]: deductionNameFactors[event.target.value] as Factor,
+                                                    // kleine Schornsteine/Vormauerungen (≤ 0,10 m²) werden übermessen
+                                                    [line.sourceIndex]: (room.cad
+                                                      ? over
+                                                      : isOvermeasured(kindFromName(event.target.value), info?.value ?? 0))
+                                                      ? "0 %"
+                                                      : (deductionNameFactors[event.target.value] as Factor),
                                                   },
                                                 }
                                               : {}),
@@ -1149,6 +1162,28 @@ function Index() {
                                           <span className="text-destructive">nicht lesbar</span>
                                         )}
                                       </span>
+                                      {over ? (
+                                        <span className="col-span-2 flex flex-wrap items-center gap-x-2 text-[11px] leading-tight">
+                                          <span className={factor === "0 %" ? "text-muted-foreground" : "font-medium text-destructive"}>
+                                            {factor === "0 %"
+                                              ? "Übermessen: Grundfläche ≤ 0,10 m² (§ 3 Abs. 3 Nr. 1 WoFlV)"
+                                              : "Grundfläche ≤ 0,10 m²: nach WoFlV zu übermessen"}
+                                          </span>
+                                          {factor !== "0 %" ? (
+                                            <button
+                                              type="button"
+                                              className="text-primary underline-offset-2 hover:underline"
+                                              onClick={() =>
+                                                updateRoom(room.id, {
+                                                  deductionFactors: { ...(room.deductionFactors ?? {}), [line.sourceIndex]: "0 %" },
+                                                })
+                                              }
+                                            >
+                                              auf 0 % setzen
+                                            </button>
+                                          ) : null}
+                                        </span>
+                                      ) : null}
                                     </div>
                                   );
                                 })}

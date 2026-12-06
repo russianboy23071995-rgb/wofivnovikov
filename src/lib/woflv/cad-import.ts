@@ -7,6 +7,7 @@
  *  Die App rechnet selbst nach (area.ts; Maße aus der CAD auf 3 Stellen, damit 4,38⁵ erhalten bleibt). Die Zahlen der CAD dienen nur als
  *  Gegenprobe; Abweichungen werden gemeldet (Schnittstellen-Entscheidung E3). */
 
+import { isOvermeasured } from "./room-card";
 import { z } from "zod";
 import { roomArea, roundCommercial } from "./area";
 import { PREFACE_FROM_PLANS, PREFACE_ON_SITE } from "./defaults";
@@ -222,7 +223,8 @@ export function roomFromCad(room: FileRoom, floorId: string | undefined): Parsed
     const kind = (KINDS as string[]).includes(ded.kind) ? (ded.kind as CadDeductionKind) : "other";
     const label = ded.label?.trim() || DEFAULT_LABELS[kind];
     const name = APP_NAMES[kind] ?? label;
-    const factor = factorFromPercent(ded.percent);
+    // Kleine Schornsteine/Vormauerungen werden übermessen, auch wenn die CAD sie als Loch abzieht
+    const factor = isOvermeasured(kind, ded.area) ? "0 %" : factorFromPercent(ded.percent);
     const pieces =
       ded.pieces.length > 0
         ? [...ded.pieces].sort((a, b) => a.index - b.index)

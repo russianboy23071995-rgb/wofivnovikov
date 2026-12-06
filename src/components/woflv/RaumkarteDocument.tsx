@@ -129,7 +129,7 @@ function RoomCardView({ room, card }: { room: RoomItem; card: RoomCard }) {
                           <Calc text={d.calc} />
                         </td>
                         <td className="n">{formatNumber(d.area)}</td>
-                        <td className="n">{d.factor || "je Teil"}</td>
+                        <td className={d.overmeasured ? "n over" : "n"} title={d.overmeasured ? "Grundfläche ≤ 0,10 m², § 3 Abs. 3 Nr. 1 WoFlV" : undefined}>{d.factor || "je Teil"}</td>
                         <td className="n">{formatNumber(d.deducted)}</td>
                       </tr>,
                       ...d.pieces.map((p) => (
