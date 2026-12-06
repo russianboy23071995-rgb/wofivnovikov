@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { negligibleParts, roomArea, roomFactor, lineValue, roundCommercial } from "./area";
-import { toCalcLines } from "./format";
+import { negligibleParts, roomArea, roomFactor, lineValue, roundCommercial, roundMeasure } from "./area";
+import { formatMeasure, toCalcLines } from "./format";
 
 const buero = {
   rawArea: 16.96, factor: "100 %" as const,
@@ -123,4 +123,20 @@ test("Teilflächen unter 0,01 m² zählen nicht und werden nicht aufgeführt", (
       ["+", "0,10 m x 0,10 m"],
     ],
   );
+});
+
+test("CAD-Maße auf halbe Zentimeter: dritte Stelle nur 5 oder nichts", () => {
+  assert.equal(roundMeasure(3.469, 3), 3.47);
+  assert.equal(roundMeasure(3.467, 3), 3.465);
+  assert.equal(roundMeasure(3.4625, 3), 3.465);
+  assert.equal(roundMeasure(4.381, 3), 4.38);
+  assert.equal(roundMeasure(4.385, 3), 4.385);
+  assert.equal(roundMeasure(3.469, "mm"), 3.469);
+  assert.equal(lineValue("3,469 m x 2,001 m", 3), 6.94);
+  assert.equal(formatMeasure(3.467, 3), "3,465");
+  assert.equal(formatMeasure(3.469, 3), "3,47");
+  for (let mm = 0; mm < 1000; mm++) {
+    const text = formatMeasure(2 + mm / 1000, 3);
+    assert.ok(/,\d\d5?$/.test(text), text);
+  }
 });

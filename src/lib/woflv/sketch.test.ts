@@ -102,3 +102,45 @@ test("Teilfläche unter 0,01 m² wird nicht gezeichnet, Nummern rücken auf", ()
   const model = buildSketch(cad as never)!;
   assert.deepEqual(model.parts.map((p) => p.label.text), ["1"]);
 });
+
+test("Maßkette: Millimeter aus der CAD werden auf halbe Zentimeter gerundet", () => {
+  assert.deepEqual(measureParts(3.469), { whole: "3,47" });
+  assert.deepEqual(measureParts(3.467), { whole: "3,46", sup: "5" });
+  assert.deepEqual(measureParts(2.001), { whole: "2,00" });
+});
+
+test("Versatz unter 1 cm: kein Maß „0,00…“, obere Kante bleibt bemaßt", () => {
+  const outline: [number, number][] = [[0, 0], [3, 0], [3, 2.994], [2, 2.994], [2, 3], [0, 3]];
+  const model = buildSketch({
+    sourceId: "x",
+    frameAngleDeg: 0,
+    outline,
+    parts: [{ index: 1, shape: "rect", a: 3, b: 3, polygon: outline, line: 0 }],
+    deductions: [],
+    cadResult: 9,
+    notes: [],
+  } as never)!;
+  const texts = model.dimensions.flatMap((d) => d.texts.map((t) => t.whole));
+  assert.ok(!texts.some((t) => t.startsWith("0,0")), texts.join(" "));
+  assert.deepEqual(
+    model.dimensions.filter((d) => d.side === "top").flatMap((d) => d.texts.map((t) => t.whole)).sort(),
+    ["1,00", "2,00"],
+  );
+});
+
+test("Mit 89,99° gezeichnete Wand wird trotzdem bemaßt", () => {
+  // rechte Wand um 0,8 mm schief (≈ 0,01° auf 4,50 m)
+  const outline: [number, number][] = [[0, 0], [3.5, 0], [3.5008, 4.5], [0, 4.5]];
+  const model = buildSketch({
+    sourceId: "x",
+    frameAngleDeg: 0,
+    outline,
+    parts: [{ index: 1, shape: "rect", a: 3.5, b: 4.5, polygon: outline, line: 0 }],
+    deductions: [],
+    cadResult: 15.75,
+    notes: [],
+  } as never)!;
+  const sides = model.dimensions.map((d) => d.side).sort();
+  assert.deepEqual(sides, ["left", "top"]);
+  assert.deepEqual(model.dimensions.flatMap((d) => d.texts.map((t) => t.whole)).sort(), ["3,50", "4,50"]);
+});

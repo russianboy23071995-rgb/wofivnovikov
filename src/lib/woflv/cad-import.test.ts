@@ -10,7 +10,8 @@ import {
 } from "./cad-import";
 import { roomArea, sumAreas } from "./area";
 import { newRoom } from "./merge";
-import { emptyProject } from "./project";
+import { emptyProject, normalizeProject, updatePreface } from "./project";
+import { LEGACY_PREFACE_FROM_PLANS, LEGACY_PREFACE_ON_SITE, PREFACE_FROM_PLANS, PREFACE_ON_SITE } from "./defaults";
 import { toCalcLines } from "./format";
 
 const fixture = readFileSync(
@@ -208,10 +209,20 @@ test("Objektangaben: nur leere Felder, Vorbemerkung mit Aufmaßdatum solange unv
   assert.equal(filled.address, "Eigene Adresse 1");
   assert.equal(filled.objectName, "Musterberechnung");
   assert.equal(filled.customerName, "Max Mustermann");
-  assert.match(filled.prefaceText, /^Aufmaß erfolgt am: 01\.12\.2026$/m);
+  assert.match(filled.prefaceText, /^Aufmaß erfolgte am: 01\.12\.2026$/m);
   const own = applyCadInfo({ ...base, prefaceText: "Eigener Text" }, info);
   assert.equal(own.prefaceText, "Eigener Text");
   const plans = applyCadInfo(base, { prefaceVariant: "fromPlans", surveyDate: "01.12.2026" });
   assert.equal(plans.prefaceVariant, "fromPlans");
   assert.doesNotMatch(plans.prefaceText, /01\.12\.2026/);
+});
+
+test("Alte Vorgabe-Vorbemerkung wird beim Laden ersetzt, Aufmaßdatum bleibt", () => {
+  const withDate = LEGACY_PREFACE_ON_SITE.replace("Aufmaß erfolgt am: ", "Aufmaß erfolgt am: 03.12.2026");
+  const updated = updatePreface(withDate);
+  assert.match(updated, /^Aufmaß erfolgte am: 03\.12\.2026$/m);
+  assert.match(updated, /Vor-Ort-Aufmaßes erstellt/);
+  assert.equal(updatePreface(LEGACY_PREFACE_FROM_PLANS), PREFACE_FROM_PLANS);
+  assert.equal(updatePreface("Eigener Text"), "Eigener Text");
+  assert.equal(normalizeProject({ info: { ...emptyProject().info, prefaceText: LEGACY_PREFACE_ON_SITE } }).info.prefaceText, PREFACE_ON_SITE);
 });

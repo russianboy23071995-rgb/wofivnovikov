@@ -347,7 +347,9 @@ export function readWoflvJson(text: string, existingFloors: FloorItem[]): CadImp
       calculationLines: item.calculationLines,
       rawArea: item.rawArea,
       deductionFactors: item.deductionFactors ?? {},
-      measureDigits: 3,
+      // Vergleich mit Millimeter-Genauigkeit wie in der CAD; die Rundung auf halbe Zentimeter
+      // ändert Flächen nur geringfügig und ist keine Abweichung
+      measureDigits: "mm",
     });
     const cad = roundCommercial(room.result);
     if (Math.abs(app - cad) > 0.005)
@@ -387,8 +389,8 @@ export function applyCadInfo(info: ObjectInfo, suggestion: CadImportResult["info
   }
   if (untouched && next.prefaceVariant === "onSite" && suggestion.surveyDate) {
     next.prefaceText = next.prefaceText.replace(
-      /Aufmaß erfolgt am: *$/m,
-      `Aufmaß erfolgt am: ${suggestion.surveyDate}`,
+      /^Aufmaß erfolgte? am: *$/m,
+      `Aufmaß erfolgte am: ${suggestion.surveyDate}`,
     );
   }
   return next;

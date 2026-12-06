@@ -77,8 +77,19 @@ export function tokenize(formula: string): Token[] {
   return tokens;
 }
 
-/** Wertet Tokens aus; jede Zahl wird vorher kaufmännisch auf `digits` Stellen (Standard 2) gerundet. */
-function evaluate(tokens: Token[], digits = 2): number | null {
+/** Genauigkeit der Maße: 2 = Zentimeter (Excel), 3 = halbe Zentimeter (Novikov CAD, 4,38⁵),
+ *  "mm" = Millimeter (nur zum Vergleich mit dem Rechenergebnis der CAD). */
+export type MeasurePrecision = number | "mm";
+
+/** Maß kaufmännisch runden; bei 3 Stellen auf halbe Zentimeter (0,005 m): 3,469 → 3,470, 3,467 → 3,465. */
+export function roundMeasure(value: number, digits: MeasurePrecision = 2): number {
+  if (digits === "mm") return roundCommercial(value, 3);
+  if (digits === 3) return roundCommercial(roundCommercial(value * 200, 6), 0) / 200;
+  return roundCommercial(value, digits);
+}
+
+/** Wertet Tokens aus; jede Zahl wird vorher kaufmännisch gerundet (roundMeasure, Standard 2 Stellen). */
+function evaluate(tokens: Token[], digits: MeasurePrecision = 2): number | null {
   let pos = 0;
   const peek = () => tokens[pos];
   function primary(): number | null {
@@ -91,7 +102,7 @@ function evaluate(tokens: Token[], digits = 2): number | null {
     }
     if (t.type === "num") {
       pos += 1;
-      return roundCommercial(t.value, digits);
+      return roundMeasure(t.value, digits);
     }
     if (t.type === "paren" && t.value === "(") {
       pos += 1;
@@ -155,7 +166,7 @@ export function splitLine(raw: string): { marker: "" | "+" | "-"; formula: strin
 }
 
 /** Wert einer Rechenweg-Zeile (ohne Vorzeichen-Markierung), Archicad-Ergebnis nach "=" wird ignoriert. */
-export function lineValue(raw: string, digits = 2): number | null {
+export function lineValue(raw: string, digits: MeasurePrecision = 2): number | null {
   const { formula } = splitLine(raw);
   const tokens = tokenize(formula);
   if (!tokens.some((t) => t.type === "num")) return null;
@@ -204,7 +215,7 @@ export function roomBreakdown(
     factor?: string;
     factorChanged?: boolean;
     terrace?: boolean;
-    measureDigits?: 2 | 3;
+    measureDigits?: 2 | 3 | "mm";
   },
 ): AreaBreakdown {
   let base = 0;

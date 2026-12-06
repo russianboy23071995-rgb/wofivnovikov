@@ -1,6 +1,6 @@
 /** Deutsche Zahlenformatierung und Aufbereitung der Rechenwege. */
 import { BASE_AREA_TITLE, DEDUCTION_SECTION_TITLE } from "./defaults";
-import { roundCommercial, splitLine, tokenize } from "./area";
+import { roundCommercial, roundMeasure, splitLine, tokenize } from "./area";
 
 export function formatArea(value: number): string {
   return `${roundCommercial(value).toFixed(2).replace(".", ",")} m²`;
@@ -13,8 +13,10 @@ export function formatNumber(value: number): string {
 /** Maßzahl für den Rechenweg: zwei Nachkommastellen; bei `digits = 3` die dritte nur, wenn sie nicht 0 ist (4,385 · 3,40). */
 export function formatMeasure(value: number, digits: 2 | 3 = 2): string {
   if (digits === 3) {
-    const v = roundCommercial(value, 3);
+    // halbe Zentimeter: dritte Stelle ist immer 5 oder entfällt
+    const v = roundMeasure(value, 3);
     if (Math.abs(v - roundCommercial(v, 2)) > 1e-9) return v.toFixed(3).replace(".", ",");
+    return formatNumber(v);
   }
   return formatNumber(value);
 }
