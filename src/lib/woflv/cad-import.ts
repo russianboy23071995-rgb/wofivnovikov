@@ -345,7 +345,9 @@ export function readWoflvJson(text: string, existingFloors: FloorItem[]): CadImp
       calculationLines: item.calculationLines,
       rawArea: item.rawArea,
       deductionFactors: item.deductionFactors ?? {},
-      measureDigits: 3,
+      // Vergleich mit Millimeter-Genauigkeit wie in der CAD; die Rundung auf halbe Zentimeter
+      // ändert Flächen nur geringfügig und ist keine Abweichung
+      measureDigits: "mm",
     });
     const cad = roundCommercial(room.result);
     if (Math.abs(app - cad) > 0.005)

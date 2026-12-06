@@ -102,3 +102,9 @@ test("Teilfläche unter 0,01 m² wird nicht gezeichnet, Nummern rücken auf", ()
   const model = buildSketch(cad as never)!;
   assert.deepEqual(model.parts.map((p) => p.label.text), ["1"]);
 });
+
+test("Maßkette: Millimeter aus der CAD werden auf halbe Zentimeter gerundet", () => {
+  assert.deepEqual(measureParts(3.469), { whole: "3,47" });
+  assert.deepEqual(measureParts(3.467), { whole: "3,46", sup: "5" });
+  assert.deepEqual(measureParts(2.001), { whole: "2,00" });
+});

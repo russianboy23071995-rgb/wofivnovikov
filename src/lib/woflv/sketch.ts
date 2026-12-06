@@ -4,7 +4,7 @@
  *
  *  Reine Funktion: liefert ein Zeichenmodell in SVG-Einheiten; die Darstellung macht RoomSketch.tsx. */
 
-import { MIN_PART_AREA, roundCommercial } from "./area";
+import { MIN_PART_AREA, roundCommercial, roundMeasure } from "./area";
 import type { CadDeductionKind, CadPoint, CadRoomGeometry } from "./types";
 
 /** Farben je Abzugsart: Strich der Schraffur, heller Grund, Schrift des Buchstabens. */
@@ -65,11 +65,11 @@ const DIM_OFFSET = 16;
 const TEXT_OFFSET = 6;
 const EPS = 1e-6;
 
-/** Maß in m: zwei Stellen, die dritte (halber Zentimeter) hochgestellt: 4,385 → „4,38“ + „5“. */
+/** Maß in m, auf halbe Zentimeter gerundet; die dritte Stelle (immer 5) hochgestellt: 4,385 → „4,38“ + „5“. */
 export function measureParts(value: number): { whole: string; sup?: string } {
-  const v3 = roundCommercial(value, 3);
+  const v3 = roundMeasure(value, 3);
   const text = v3.toFixed(3).replace(".", ",");
-  if (text.endsWith("0")) return { whole: roundCommercial(value, 2).toFixed(2).replace(".", ",") };
+  if (text.endsWith("0")) return { whole: v3.toFixed(2).replace(".", ",") };
   return { whole: text.slice(0, -1), sup: text.slice(-1) };
 }
 
