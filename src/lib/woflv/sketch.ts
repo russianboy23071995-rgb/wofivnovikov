@@ -156,8 +156,29 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
     };
   });
 
+  // Hindernisse für Buchstaben: alle Abzugsstücke, Teilflächen-Nummern und bereits gesetzte Buchstaben
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const boxOf = (poly: CadPoint[]): Box => {
+    const pb = bounds(poly);
+    return { x0: X(pb.minX), x1: X(pb.maxX), y0: Y(pb.maxY), y1: Y(pb.minY) };
+  };
+  const hits = (a: Box, c: Box) =>
+    a.x0 < c.x1 + 1 && a.x1 > c.x0 - 1 && a.y0 < c.y1 + 1 && a.y1 > c.y0 - 1;
+  const frame: Box = { x0: X(b.minX), x1: X(b.maxX), y0: Y(b.maxY), y1: Y(b.minY) };
+  const pieceBoxes = cad.deductions.flatMap((ded, di) =>
+    ded.pieces
+      .filter((p) => p.polygon && p.polygon.length >= 3)
+      .map((p) => ({ owner: `${di}:${p.index}`, box: boxOf(p.polygon!) })),
+  );
+  const placed: Box[] = parts.map((p) => ({
+    x0: p.label.x - (p.label.anchor === "end" ? 12 : 6),
+    x1: p.label.x + (p.label.anchor === "end" ? 0 : 6),
+    y0: p.label.y - 10,
+    y1: p.label.y + 2,
+  }));
+
   const deductions = cad.deductions
-    .map((ded) => {
+    .map((ded, di) => {
       const drawn = ded.pieces.filter((p) => p.polygon && p.polygon.length >= 3);
       return {
         kind: ded.kind,
@@ -167,21 +188,60 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
           const pw = (pb.maxX - pb.minX) * s;
           const ph = (pb.maxY - pb.minY) * s;
           const lw = ded.pieces.length > 1 ? 30 : 20;
+          const own = `${di}:${piece.index}`;
+          const box = (x: number, y: number): Box => ({
+            x0: x - lw / 2,
+            x1: x + lw / 2,
+            y0: y - 9,
+            y1: y + 9,
+          });
           let lx = X(cx);
           let ly = Y(cy);
-          // Zu kleines Stück (Schornstein, Vormauerung): Buchstabe daneben, zur Raummitte hin
+          // Zu kleines Stück (Schornstein, Vormauerung): Buchstabe daneben, zur Raummitte hin,
+          // und nicht auf einem anderen Abzug oder Buchstaben
           if (pw < lw + 2 || ph < 18) {
             const dx = X((b.minX + b.maxX) / 2) - lx;
             const dy = Y((b.minY + b.maxY) / 2) - ly;
-            if (
+            const sideways =
               Math.abs(dx) * (ph < 18 && pw >= lw + 2 ? 0 : 1) >=
-              Math.abs(dy) * (pw < lw + 2 && ph >= 18 ? 0 : 1)
-            ) {
-              lx += Math.sign(dx || 1) * (pw / 2 + lw / 2 + 3);
-            } else {
-              ly += Math.sign(dy || 1) * (ph / 2 + 9 + 3);
+              Math.abs(dy) * (pw < lw + 2 && ph >= 18 ? 0 : 1);
+            const hx: [number, number] = [Math.sign(dx || 1), 0];
+            const vy: [number, number] = [0, Math.sign(dy || 1)];
+            const dirs: [number, number][] = sideways
+              ? [hx, vy, [0, -vy[1]], [-hx[0], 0]]
+              : [vy, hx, [-hx[0], 0], [0, -vy[1]]];
+            const clamp = (x: number, y: number): [number, number] => [
+              Math.min(Math.max(x, frame.x0 + lw / 2 + 1), frame.x1 - lw / 2 - 1),
+              Math.min(Math.max(y, frame.y0 + 10), frame.y1 - 10),
+            ];
+            const free = (x: number, y: number, inside: boolean) => {
+              const c = box(x, y);
+              if (
+                inside &&
+                (c.x0 < frame.x0 || c.x1 > frame.x1 || c.y0 < frame.y0 || c.y1 > frame.y1)
+              )
+                return false;
+              return (
+                !pieceBoxes.some((o) => o.owner !== own && hits(c, o.box)) &&
+                !placed.some((o) => hits(c, o))
+              );
+            };
+            const candidates: [number, number][] = [];
+            // erst alle Richtungen dicht am Stück, dann schrittweise weiter weg
+            for (let extra = 0; extra <= 40; extra += 4) {
+              dirs.forEach(([ux, uy]) => {
+                const x = lx + ux * (pw / 2 + lw / 2 + 3 + extra);
+                const y = ly + uy * (ph / 2 + 9 + 3 + extra);
+                candidates.push(clamp(x, y));
+              });
             }
+            const pick =
+              candidates.find(([x, y]) => free(x, y, true)) ??
+              candidates.find(([x, y]) => free(x, y, false)) ??
+              candidates[0]!;
+            [lx, ly] = pick;
           }
+          placed.push(box(lx, ly));
           return {
             points: pts(piece.polygon!),
             label: {
@@ -220,14 +280,19 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
     const fixed = horizontal ? p[1] : p[0];
     const stops = [lo, hi];
     splitPoints.forEach((pt) => {
-      const onLine = horizontal ? Math.abs(pt[1] - fixed) < DIM_TOL : Math.abs(pt[0] - fixed) < DIM_TOL;
+      const onLine = horizontal
+        ? Math.abs(pt[1] - fixed) < DIM_TOL
+        : Math.abs(pt[0] - fixed) < DIM_TOL;
       const t = along(pt);
       if (onLine && t > lo + EPS && t < hi - EPS) stops.push(t);
     });
     // Teilungspunkte, die weniger als 1 cm auseinanderliegen, zusammenfassen (Enden bleiben)
     const sorted = [...new Set(stops.map((t) => Math.round(t * 1e6) / 1e6))]
       .sort((a, c) => a - c)
-      .filter((t, k, all) => k === 0 || k === all.length - 1 || (t - all[k - 1]! >= DIM_TOL && hi - t >= DIM_TOL));
+      .filter(
+        (t, k, all) =>
+          k === 0 || k === all.length - 1 || (t - all[k - 1]! >= DIM_TOL && hi - t >= DIM_TOL),
+      );
 
     if (horizontal) {
       // alle Maßlinien einer Seite auf gleicher Höhe, auch bei Versatz unter 1 cm

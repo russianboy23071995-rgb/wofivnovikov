@@ -90,17 +90,49 @@ test("Teilfläche unter 0,01 m² wird nicht gezeichnet, Nummern rücken auf", ()
   const cad = {
     sourceId: "x",
     frameAngleDeg: 0,
-    outline: [[0, 0], [4, 0], [4, 2], [0, 2]] as [number, number][],
+    outline: [
+      [0, 0],
+      [4, 0],
+      [4, 2],
+      [0, 2],
+    ] as [number, number][],
     parts: [
-      { index: 1, shape: "rect" as const, a: 0.004, b: 2, polygon: [[0, 0], [0.004, 0], [0.004, 2], [0, 2]] as [number, number][], line: 0 },
-      { index: 2, shape: "rect" as const, a: 3.996, b: 2, polygon: [[0.004, 0], [4, 0], [4, 2], [0.004, 2]] as [number, number][], line: 1 },
+      {
+        index: 1,
+        shape: "rect" as const,
+        a: 0.004,
+        b: 2,
+        polygon: [
+          [0, 0],
+          [0.004, 0],
+          [0.004, 2],
+          [0, 2],
+        ] as [number, number][],
+        line: 0,
+      },
+      {
+        index: 2,
+        shape: "rect" as const,
+        a: 3.996,
+        b: 2,
+        polygon: [
+          [0.004, 0],
+          [4, 0],
+          [4, 2],
+          [0.004, 2],
+        ] as [number, number][],
+        line: 1,
+      },
     ],
     deductions: [],
     cadResult: 8,
     notes: [],
   };
   const model = buildSketch(cad as never)!;
-  assert.deepEqual(model.parts.map((p) => p.label.text), ["1"]);
+  assert.deepEqual(
+    model.parts.map((p) => p.label.text),
+    ["1"],
+  );
 });
 
 test("Maßkette: Millimeter aus der CAD werden auf halbe Zentimeter gerundet", () => {
@@ -110,7 +142,14 @@ test("Maßkette: Millimeter aus der CAD werden auf halbe Zentimeter gerundet", (
 });
 
 test("Versatz unter 1 cm: kein Maß „0,00…“, obere Kante bleibt bemaßt", () => {
-  const outline: [number, number][] = [[0, 0], [3, 0], [3, 2.994], [2, 2.994], [2, 3], [0, 3]];
+  const outline: [number, number][] = [
+    [0, 0],
+    [3, 0],
+    [3, 2.994],
+    [2, 2.994],
+    [2, 3],
+    [0, 3],
+  ];
   const model = buildSketch({
     sourceId: "x",
     frameAngleDeg: 0,
@@ -123,14 +162,22 @@ test("Versatz unter 1 cm: kein Maß „0,00…“, obere Kante bleibt bemaßt", 
   const texts = model.dimensions.flatMap((d) => d.texts.map((t) => t.whole));
   assert.ok(!texts.some((t) => t.startsWith("0,0")), texts.join(" "));
   assert.deepEqual(
-    model.dimensions.filter((d) => d.side === "top").flatMap((d) => d.texts.map((t) => t.whole)).sort(),
+    model.dimensions
+      .filter((d) => d.side === "top")
+      .flatMap((d) => d.texts.map((t) => t.whole))
+      .sort(),
     ["1,00", "2,00"],
   );
 });
 
 test("Mit 89,99° gezeichnete Wand wird trotzdem bemaßt", () => {
   // rechte Wand um 0,8 mm schief (≈ 0,01° auf 4,50 m)
-  const outline: [number, number][] = [[0, 0], [3.5, 0], [3.5008, 4.5], [0, 4.5]];
+  const outline: [number, number][] = [
+    [0, 0],
+    [3.5, 0],
+    [3.5008, 4.5],
+    [0, 4.5],
+  ];
   const model = buildSketch({
     sourceId: "x",
     frameAngleDeg: 0,
@@ -142,5 +189,69 @@ test("Mit 89,99° gezeichnete Wand wird trotzdem bemaßt", () => {
   } as never)!;
   const sides = model.dimensions.map((d) => d.side).sort();
   assert.deepEqual(sides, ["left", "top"]);
-  assert.deepEqual(model.dimensions.flatMap((d) => d.texts.map((t) => t.whole)).sort(), ["3,50", "4,50"]);
+  assert.deepEqual(model.dimensions.flatMap((d) => d.texts.map((t) => t.whole)).sort(), [
+    "3,50",
+    "4,50",
+  ]);
+});
+
+test("Kleine Abzüge nebeneinander: Buchstaben überdecken weder Abzug noch einander", () => {
+  const R = (x0: number, y0: number, x1: number, y1: number) =>
+    [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ] as [number, number][];
+  const piece = (polygon: [number, number][], line: number) => ({
+    index: 1,
+    shape: "rect",
+    a: 0,
+    b: 0,
+    polygon,
+    line,
+  });
+  // Gäste-WC: Schornstein in der Ecke, Vorbauwand direkt darunter an derselben Wand
+  const s = buildSketch({
+    sourceId: "wc",
+    frameAngleDeg: 0,
+    outline: R(0, 0, 1.29, 1.65),
+    parts: [{ index: 1, shape: "rect", a: 1.29, b: 1.65, polygon: R(0, 0, 1.29, 1.65), line: 0 }],
+    deductions: [
+      {
+        letter: "A",
+        kind: "chimney",
+        label: "",
+        percent: 0,
+        pieces: [piece(R(0, 1.495, 0.075, 1.65), 1)],
+      },
+      {
+        letter: "B",
+        kind: "lining",
+        label: "",
+        percent: 0,
+        pieces: [piece(R(0, 0.75, 0.175, 1.45), 2)],
+      },
+    ],
+    cadResult: 0,
+    notes: [],
+  } as never)!;
+  const box = (p: { points: string; label: { x: number; y: number } }) => {
+    const xy = p.points.split(" ").map((q) => q.split(",").map(Number));
+    return {
+      hatch: [
+        Math.min(...xy.map((q) => q[0]!)),
+        Math.max(...xy.map((q) => q[0]!)),
+        Math.min(...xy.map((q) => q[1]!)),
+        Math.max(...xy.map((q) => q[1]!)),
+      ],
+      label: [p.label.x - 10, p.label.x + 10, p.label.y - 9, p.label.y + 9],
+    };
+  };
+  const [a, b] = s.deductions.map((d) => box(d.pieces[0]!));
+  const overlap = (u: number[], v: number[]) =>
+    u[0]! < v[1]! && u[1]! > v[0]! && u[2]! < v[3]! && u[3]! > v[2]!;
+  assert.ok(!overlap(a!.label, b!.hatch), "A liegt nicht auf der Vorbauwand");
+  assert.ok(!overlap(b!.label, a!.hatch), "B liegt nicht auf dem Schornstein");
+  assert.ok(!overlap(a!.label, b!.label), "A und B überdecken sich nicht");
 });
