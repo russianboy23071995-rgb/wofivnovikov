@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
-import { buildRoomCard, calcSegments, exportDeductionName, kindFromName, letterFor } from "./room-card";
+import { buildRoomCard, calcSegments, exportDeductionName, isOvermeasured, kindFromName, letterFor } from "./room-card";
 import { readWoflvJson } from "./cad-import";
 import { newRoom } from "./merge";
 import { emptyProject } from "./project";
@@ -134,4 +134,28 @@ test("Export: Höhenbereiche als lichte Raumhöhe, Vormauerung mit Vorbauwand", 
   assert.equal(exportDeductionName("lichte Höhe 1-2 m Gaube"), "lichte Höhe 1-2 m Gaube");
   assert.equal(exportDeductionName("Vormauerung"), "Vormauerung / Vorbauwand");
   assert.equal(exportDeductionName("Schornstein"), "Schornstein");
+});
+
+test("Schornstein ≤ 0,10 m² wird übermessen (§ 3 Abs. 3 Nr. 1 WoFlV)", () => {
+  assert.equal(isOvermeasured("chimney", 0.1), true);
+  assert.equal(isOvermeasured("chimney", 0.1001), false);
+  assert.equal(isOvermeasured("lining", 0.08), true);
+  assert.equal(isOvermeasured("height_1_2", 0.05), false);
+  // Import: CAD liefert 100 %, die App setzt 0 % und zeigt „übermessen“
+  const doc = JSON.parse(fixture);
+  const ded = doc.rooms[3].deductions[0];
+  ded.area = 0.09;
+  ded.deducted = 0.09;
+  ded.pieces = [{ index: 1, shape: "rect", a: 0.3, b: 0.3, area: 0.09, polygon: ded.pieces[0].polygon }];
+  doc.rooms[3].result = 15.3;
+  const parsed = readWoflvJson(JSON.stringify(doc), emptyProject().floors);
+  const room = newRoom(parsed.rooms[3]!, 0, "floor-0");
+  assert.equal(room.deductionFactors?.[3], "0 %");
+  const card = buildRoomCard(room);
+  assert.deepEqual(
+    [card.deductions[0]!.factor, card.deductions[0]!.deducted, card.deductions[0]!.overmeasured],
+    ["übermessen", 0, true],
+  );
+  // CAD hat abgezogen, App nicht: Abweichung wird gemeldet
+  assert.equal(parsed.deviations.length, 1);
 });
