@@ -387,8 +387,8 @@ export function applyCadInfo(info: ObjectInfo, suggestion: CadImportResult["info
   }
   if (untouched && next.prefaceVariant === "onSite" && suggestion.surveyDate) {
     next.prefaceText = next.prefaceText.replace(
-      /Aufmaß erfolgt am: *$/m,
-      `Aufmaß erfolgt am: ${suggestion.surveyDate}`,
+      /^Aufmaß erfolgte? am: *$/m,
+      `Aufmaß erfolgte am: ${suggestion.surveyDate}`,
     );
   }
   return next;

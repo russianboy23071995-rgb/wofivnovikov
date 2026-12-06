@@ -127,3 +127,20 @@ test("Versatz unter 1 cm: kein Maß „0,00…“, obere Kante bleibt bemaßt", 
     ["1,00", "2,00"],
   );
 });
+
+test("Mit 89,99° gezeichnete Wand wird trotzdem bemaßt", () => {
+  // rechte Wand um 0,8 mm schief (≈ 0,01° auf 4,50 m)
+  const outline: [number, number][] = [[0, 0], [3.5, 0], [3.5008, 4.5], [0, 4.5]];
+  const model = buildSketch({
+    sourceId: "x",
+    frameAngleDeg: 0,
+    outline,
+    parts: [{ index: 1, shape: "rect", a: 3.5, b: 4.5, polygon: outline, line: 0 }],
+    deductions: [],
+    cadResult: 15.75,
+    notes: [],
+  } as never)!;
+  const sides = model.dimensions.map((d) => d.side).sort();
+  assert.deepEqual(sides, ["left", "top"]);
+  assert.deepEqual(model.dimensions.flatMap((d) => d.texts.map((t) => t.whole)).sort(), ["3,50", "4,50"]);
+});

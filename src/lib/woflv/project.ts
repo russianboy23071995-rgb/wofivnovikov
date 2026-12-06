@@ -1,4 +1,10 @@
-import { DEFAULT_FLOOR_NAMES, PREFACE_FROM_PLANS, PREFACE_ON_SITE } from "./defaults";
+import {
+  DEFAULT_FLOOR_NAMES,
+  LEGACY_PREFACE_FROM_PLANS,
+  LEGACY_PREFACE_ON_SITE,
+  PREFACE_FROM_PLANS,
+  PREFACE_ON_SITE,
+} from "./defaults";
 import type { ProjectState } from "./types";
 
 export const SIGNATURE_LOCATION = "Hamburg";
@@ -32,7 +38,12 @@ export function normalizeProject(raw: unknown): ProjectState {
   const base = emptyProject();
   if (!stored || !stored.info) return { ...base, ...(stored?.offerId ? { offerId: stored.offerId } : {}) };
   return {
-    info: { ...base.info, ...stored.info, footerLocation: SIGNATURE_LOCATION },
+    info: {
+      ...base.info,
+      ...stored.info,
+      ...(stored.info.prefaceText !== undefined ? { prefaceText: updatePreface(stored.info.prefaceText) } : {}),
+      footerLocation: SIGNATURE_LOCATION,
+    },
     floors: stored.floors?.length ? stored.floors : base.floors,
     rooms: stored.rooms ?? [],
     ...(stored.offerId ? { offerId: stored.offerId } : {}),
@@ -41,4 +52,16 @@ export function normalizeProject(raw: unknown): ProjectState {
 
 export function prefaceFor(variant: "onSite" | "fromPlans") {
   return variant === "onSite" ? PREFACE_ON_SITE : PREFACE_FROM_PLANS;
+}
+
+const DATE_LINE = /^Aufmaß erfolgte? am:.*$/m;
+
+/** Unveränderte frühere Vorgabetexte durch die aktuellen ersetzen; ein eingetragenes Aufmaßdatum bleibt. */
+export function updatePreface(text: string): string {
+  if (text === LEGACY_PREFACE_FROM_PLANS) return PREFACE_FROM_PLANS;
+  const date = text.match(/^Aufmaß erfolgte? am:(.*)$/m)?.[1]?.trim() ?? "";
+  if (text.replace(DATE_LINE, "Aufmaß erfolgt am: ") === LEGACY_PREFACE_ON_SITE) {
+    return PREFACE_ON_SITE.replace(DATE_LINE, `Aufmaß erfolgte am: ${date}`);
+  }
+  return text;
 }

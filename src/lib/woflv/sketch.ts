@@ -201,8 +201,9 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
   const dimensions: SketchDimension[] = [];
   outline.forEach((p, i) => {
     const q = outline[(i + 1) % outline.length]!;
-    const horizontal = Math.abs(p[1] - q[1]) < EPS;
-    const vertical = Math.abs(p[0] - q[0]) < EPS;
+    // fast waagerecht/senkrecht (z. B. 89,99° gezeichnet): Versatz unter 1 cm über die Kantenlänge
+    const horizontal = Math.abs(p[1] - q[1]) < DIM_TOL && Math.abs(p[0] - q[0]) >= DIM_TOL;
+    const vertical = Math.abs(p[0] - q[0]) < DIM_TOL && Math.abs(p[1] - q[1]) >= DIM_TOL;
     if (!horizontal && !vertical) return;
     // Kanten unter 1 cm (Versatz aus der Zeichnung) nicht bemaßen
     if (Math.hypot(q[0] - p[0], q[1] - p[1]) < DIM_TOL) return;
@@ -219,7 +220,7 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
     const fixed = horizontal ? p[1] : p[0];
     const stops = [lo, hi];
     splitPoints.forEach((pt) => {
-      const onLine = horizontal ? Math.abs(pt[1] - fixed) < EPS : Math.abs(pt[0] - fixed) < EPS;
+      const onLine = horizontal ? Math.abs(pt[1] - fixed) < DIM_TOL : Math.abs(pt[0] - fixed) < DIM_TOL;
       const t = along(pt);
       if (onLine && t > lo + EPS && t < hi - EPS) stops.push(t);
     });
@@ -269,11 +270,11 @@ export function buildSketch(cad: CadRoomGeometry): SketchModel | null {
     }
   });
 
-  // Gegenüberliegende Seite mit gleicher Kette (z. B. Rechteck) nur einmal bemaßen: oben/links bleiben
+  // Gegenüberliegende Seite mit gleicher Kette (gleiche Maße, z. B. Rechteck) nur einmal bemaßen: oben/links bleiben
   const key = (d: SketchDimension) =>
     d.vertical
-      ? `v:${d.ticks.map((t) => t[1]).join(",")}`
-      : `h:${d.ticks.map((t) => t[0]).join(",")}`;
+      ? `v:${Math.round(Math.max(d.y1, d.y2) / 4)}:${d.texts.map((t) => t.whole + (t.sup ?? "")).join("|")}`
+      : `h:${Math.round(Math.min(d.x1, d.x2) / 4)}:${d.texts.map((t) => t.whole + (t.sup ?? "")).join("|")}`;
   const firstSide = new Set(
     dimensions.filter((d) => d.side === "top" || d.side === "left").map(key),
   );
