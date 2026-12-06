@@ -346,6 +346,16 @@ export function VolumePanel({ volume, floorNames, onChange }: Props) {
                         onChange={(v) => setRoof({ pitch: v ?? 0 })}
                       />
                     </div>
+                    {roof.kind === "hip" ? (
+                      <div className="w-24">
+                        <div className={label}>Neigung Walm °</div>
+                        <NumField
+                          label="Neigung der Walmflächen"
+                          value={roof.hipPitch}
+                          onChange={(v) => setRoof({ hipPitch: v ?? 0 })}
+                        />
+                      </div>
+                    ) : null}
                     <div className="w-28">
                       <div className={label}>Firsthöhe (opt.)</div>
                       <NumField
@@ -382,8 +392,15 @@ export function VolumePanel({ volume, floorNames, onChange }: Props) {
                 <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs tabular-nums text-muted-foreground">
                   <span>
                     Firsthöhe {f2(result.roof.height)} m
-                    {result.roof.heightFromPitch ? " (aus Neigung)" : " (von Hand)"}
-                    {result.roof.hipPitch
+                    {result.roof.heightSource === "manual"
+                      ? " (von Hand)"
+                      : result.roof.heightSource === "hip"
+                        ? " (aus Firstlänge und Walmneigung)"
+                        : " (aus Neigung der langen Seiten)"}
+                    {result.roof.longPitch && result.roof.heightSource !== "long"
+                      ? ` · lange Seiten ${formatDegree(result.roof.longPitch, 1)}`
+                      : ""}
+                    {result.roof.hipPitch && result.roof.heightSource !== "hip"
                       ? ` · Walmflächen ${formatDegree(result.roof.hipPitch, 1)}`
                       : ""}
                   </span>
@@ -392,6 +409,13 @@ export function VolumePanel({ volume, floorNames, onChange }: Props) {
                     <b>{f2(result.roof.counted)} m³</b>
                   </span>
                 </div>
+              ) : null}
+              {result.roof?.warnings.length ? (
+                <ul className="mt-1 list-disc pl-5 text-xs text-amber-700">
+                  {result.roof.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
               ) : null}
             </div>
           ) : null}

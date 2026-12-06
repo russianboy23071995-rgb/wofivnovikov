@@ -179,7 +179,7 @@ function RoofSketch({ calc, roof }: { calc: VolumeCalc; roof: RoofResult }) {
             <line key={i} x1={x1} y1={y1} x2={x2} y2={ry} stroke="#1a1a1a" strokeWidth=".8" />
           ))
         : null}
-      {t(ox + W / 2, oy + D * 0.25 + 3, formatDegree(calc.roof.pitch || 0))}
+      {t(ox + W / 2, oy + D * 0.25 + 3, formatDegree(roof.longPitch ?? 0))}
       {roof.kind === "hip" && roof.hipPitch
         ? t(ox + run * 0.45, ry + 3, formatDegree(roof.hipPitch))
         : null}
@@ -214,53 +214,65 @@ function RoofCard({ calc, roof, index }: { calc: VolumeCalc; roof: RoofResult; i
           <div className="rk-bx">
             <div className="rk-cap">DACHGEOMETRIE</div>
             <table className="rk-rt">
+              <colgroup>
+                <col />
+                <col style={{ width: 150 }} />
+              </colgroup>
               <tbody>
                 <tr>
-                  <td colSpan={2}>Traufgrundfläche (Länge × Breite)</td>
-                  <td className="n" colSpan={2}>
+                  <td>Traufgrundfläche (Länge × Breite)</td>
+                  <td className="n">
                     {f2(r.length)} m × {f2(r.width)} m
                   </td>
                 </tr>
                 {r.kind === "hip" ? (
                   <>
                     <tr>
-                      <td colSpan={2}>Firstlänge</td>
-                      <td className="n" colSpan={2}>
-                        {f2(r.ridge ?? 0)} m
-                      </td>
+                      <td>Firstlänge</td>
+                      <td className="n">{f2(r.ridge ?? 0)} m</td>
                     </tr>
                     <tr>
-                      <td colSpan={2}>
+                      <td>
                         Tiefe einer Walmfläche ({f2(r.length)} − {f2(r.ridge ?? 0)}) / 2
                       </td>
-                      <td className="n" colSpan={2}>
+                      <td className="n">
                         <Measure value={roof.hipRun} /> m
                       </td>
                     </tr>
                   </>
                 ) : null}
-                {roof.heightFromPitch ? (
-                  <tr className="sum">
-                    <td colSpan={2}>
-                      Firsthöhe über Traufe: {f2(half)} m × tan {formatDegree(r.pitch)}
-                    </td>
-                    <td className="n" colSpan={2}>
-                      {f2(roof.height)} m
-                    </td>
-                  </tr>
-                ) : (
-                  <tr className="sum">
-                    <td colSpan={2}>Firsthöhe über Traufe (Aufmaß)</td>
-                    <td className="n" colSpan={2}>
-                      {f2(roof.height)} m
-                    </td>
-                  </tr>
-                )}
-                {roof.hipPitch ? (
+                <tr className="sum">
+                  <td>
+                    {roof.heightSource === "manual" ? (
+                      "Firsthöhe über Traufe (Aufmaß)"
+                    ) : roof.heightSource === "hip" ? (
+                      <>
+                        Firsthöhe über Traufe: <Measure value={roof.hipRun} /> m × tan{" "}
+                        {formatDegree(r.hipPitch ?? 0)} (Walmfläche)
+                      </>
+                    ) : (
+                      <>
+                        Firsthöhe über Traufe: {f2(half)} m × tan {formatDegree(r.pitch)}
+                      </>
+                    )}
+                  </td>
+                  <td className="n">{f2(roof.height)} m</td>
+                </tr>
+                {roof.heightSource !== "long" && roof.longPitch ? (
                   <tr>
-                    <td colSpan={2}>Neigung der Walmflächen (ergibt sich)</td>
-                    <td className="n" colSpan={2}>
+                    <td>Neigung der langen Dachflächen (ergibt sich)</td>
+                    <td className="n">
+                      {formatDegree(roof.longPitch, 1)}
+                      {r.pitch > 0 ? ` (Aufmaß ${formatDegree(r.pitch)})` : ""}
+                    </td>
+                  </tr>
+                ) : null}
+                {roof.heightSource !== "hip" && roof.hipPitch ? (
+                  <tr>
+                    <td>Neigung der Walmflächen (ergibt sich)</td>
+                    <td className="n">
                       {formatDegree(roof.hipPitch, 1)}
+                      {r.hipPitch ? ` (Aufmaß ${formatDegree(r.hipPitch)})` : ""}
                     </td>
                   </tr>
                 ) : null}
@@ -331,7 +343,9 @@ export function volumeBlocks(calc: VolumeCalc | undefined): {
   const slabs = [...new Set(calc.storeys.map((s) => f2(s.slab)))];
   const roofText = result.roof
     ? result.roof.heightFromPitch
-      ? " Die Firsthöhe ist aus Traufbreite und Dachneigung hergeleitet."
+      ? result.roof.heightSource === "hip"
+        ? " Die Firsthöhe ist aus Firstlänge und Neigung der Walmflächen hergeleitet."
+        : " Die Firsthöhe ist aus Traufbreite und Dachneigung hergeleitet."
       : ""
     : "";
   const blocks: DocBlock[] = [

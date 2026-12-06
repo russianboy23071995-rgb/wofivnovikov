@@ -121,6 +121,8 @@ export interface VolumeRoof {
   width: number;
   /** Neigung der langen Dachflächen in Grad */
   pitch: number;
+  /** Walmdach: Neigung der Walmflächen in Grad; mit der Firstlänge ergibt sie die Firsthöhe */
+  hipPitch?: number;
   /** Walmdach: Firstlänge */
   ridge?: number;
   /** Firsthöhe über Traufe von Hand (sonst aus der Neigung) */

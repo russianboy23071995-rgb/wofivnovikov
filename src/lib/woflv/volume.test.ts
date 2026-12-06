@@ -102,3 +102,20 @@ test("Umbauter Raum bleibt beim Laden erhalten", () => {
   const p = normalizeProject({ info: { objectName: "x" }, rooms: [], volume: birken });
   assert.equal(p.volume?.storeys.length, 2);
 });
+
+test("Walmdach: Firsthöhe aus Firstlänge und Walmneigung (An den Birken 1A, 26° / 45°)", () => {
+  const r = computeVolume({ ...birken, roof: { ...birken.roof, pitch: 26, hipPitch: 45 } });
+  const roof = r.roof!;
+  assert.equal(roof.heightSource, "hip");
+  assert.equal(roof.height, 2.87);
+  assert.deepEqual(
+    roof.lines.map((l) => l.value),
+    [152.02, 51.52],
+  );
+  assert.equal(roof.volume, 203.54);
+  assert.equal(roof.counted, 67.85);
+  assert.equal(r.total, 823.68);
+  assert.ok(Math.abs(roof.longPitch! - 31.4) < 0.1);
+  assert.equal(roof.warnings.length, 1, "26° gemessen passt nicht zu 31,4° – Hinweis");
+  assert.deepEqual(r.problems, []);
+});

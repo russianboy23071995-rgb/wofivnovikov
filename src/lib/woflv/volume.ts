@@ -34,6 +34,13 @@ export interface RoofResult {
   height: number;
   /** aus Neigung berechnet (false = von Hand) */
   heightFromPitch: boolean;
+  /** Herleitung der Firsthöhe: von Hand, aus der Neigung der langen Seiten oder (Walmdach)
+   *  aus Firstlänge und Neigung der Walmflächen */
+  heightSource: "manual" | "long" | "hip";
+  /** Neigung der langen Dachflächen: gemessen bzw. aus der Firsthöhe ergeben */
+  longPitch: number | null;
+  /** Abweichung gemessener Winkel zur Geometrie (kein Fehler, nur Hinweis) */
+  warnings: string[];
   /** Walmdach: Grundrisstiefe einer Walmfläche */
   hipRun: number;
   /** Walmdach: Neigung der Walmflächen (Probe) */
@@ -101,14 +108,48 @@ export function computeRoof(roof: VolumeRoof): RoofResult | null {
   if (!ok(L) || !ok(B)) problems.push("Traufgrundfläche (Länge × Breite) fehlt.");
   if (ok(L) && ok(B) && B > L)
     problems.push("Breite ist größer als Länge: die Länge ist die Firstrichtung.");
-  const manual = ok(roof.ridgeHeight);
-  if (!manual && !(ok(roof.pitch) && roof.pitch < 90))
+  const angle = (v: number | undefined): v is number => ok(v) && v < 90;
+  const ridgeLen = roof.ridge ?? 0;
+  const run0 =
+    roof.kind === "hip" && ok(L) && ok(ridgeLen) && ridgeLen < L ? (L - ridgeLen) / 2 : 0;
+  const heightSource: RoofResult["heightSource"] = ok(roof.ridgeHeight)
+    ? "manual"
+    : roof.kind === "hip" && angle(roof.hipPitch)
+      ? "hip"
+      : "long";
+  if (heightSource === "long" && !angle(roof.pitch))
     problems.push("Dachneigung oder Firsthöhe fehlt.");
-  const h = manual
-    ? r2(roof.ridgeHeight!)
-    : ok(roof.pitch) && roof.pitch < 90 && ok(B)
-      ? r2((B / 2) * Math.tan(rad(roof.pitch)))
-      : 0;
+  const h =
+    heightSource === "manual"
+      ? r2(roof.ridgeHeight!)
+      : heightSource === "hip"
+        ? run0 > 0
+          ? r2(run0 * Math.tan(rad(roof.hipPitch!)))
+          : 0
+        : angle(roof.pitch) && ok(B)
+          ? r2((B / 2) * Math.tan(rad(roof.pitch)))
+          : 0;
+  const manual = heightSource === "manual";
+  const warnings: string[] = [];
+  const toDeg = (v: number) => (Math.atan(v) * 180) / Math.PI;
+  const longPitch =
+    heightSource === "long"
+      ? angle(roof.pitch)
+        ? roof.pitch
+        : null
+      : h > 0 && ok(B)
+        ? toDeg(h / (B / 2))
+        : null;
+  if (
+    heightSource !== "long" &&
+    longPitch !== null &&
+    angle(roof.pitch) &&
+    Math.abs(longPitch - roof.pitch) > 2
+  ) {
+    warnings.push(
+      `Lange Dachflächen ergeben sich zu ${deg(longPitch, 1)}, gemessen ${deg(roof.pitch)} – Firstlänge oder Winkel prüfen.`,
+    );
+  }
   const lines: RoofResult["lines"] = [];
   let hipRun = 0;
   let hipPitch: number | null = null;
@@ -127,7 +168,16 @@ export function computeRoof(roof: VolumeRoof): RoofResult | null {
     else if (ok(L) && ridge >= L) problems.push("Firstlänge muss kleiner als die Länge sein.");
     if (ok(L) && ok(ridge) && ridge < L && ok(B) && h > 0) {
       hipRun = (L - ridge) / 2;
-      hipPitch = (Math.atan(h / hipRun) * 180) / Math.PI;
+      hipPitch = heightSource === "hip" ? roof.hipPitch! : toDeg(h / hipRun);
+      if (
+        heightSource !== "hip" &&
+        angle(roof.hipPitch) &&
+        Math.abs(hipPitch - roof.hipPitch) > 2
+      ) {
+        warnings.push(
+          `Walmflächen ergeben sich zu ${deg(hipPitch, 1)}, gemessen ${deg(roof.hipPitch)} – Firstlänge oder Winkel prüfen.`,
+        );
+      }
       const run = formatVolumeMeasure(hipRun);
       lines.push({
         key: "1",
@@ -157,6 +207,9 @@ export function computeRoof(roof: VolumeRoof): RoofResult | null {
     kind: roof.kind,
     height: h,
     heightFromPitch: !manual,
+    heightSource,
+    longPitch,
+    warnings,
     hipRun,
     hipPitch,
     lines,
