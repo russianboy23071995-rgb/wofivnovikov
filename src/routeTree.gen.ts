@@ -17,6 +17,7 @@ import { Route as AuthenticatedAuftraegeRouteImport } from './routes/_authentica
 import { Route as AuthenticatedBerechnungenRouteImport } from './routes/_authenticated/berechnungen'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedEinstellungenRouteImport } from './routes/_authenticated/einstellungen'
+import { Route as AuthenticatedFahrtenbuchRouteImport } from './routes/_authenticated/fahrtenbuch'
 import { Route as AuthenticatedLeistungskatalogRouteImport } from './routes/_authenticated/leistungskatalog'
 import { Route as AuthenticatedRechnungenRouteImport } from './routes/_authenticated/rechnungen'
 import { Route as AuthenticatedUnterlagenRouteImport } from './routes/_authenticated/unterlagen'
@@ -66,6 +67,12 @@ const AuthenticatedEinstellungenRoute =
     path: '/einstellungen',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFahrtenbuchRoute =
+  AuthenticatedFahrtenbuchRouteImport.update({
+    id: '/fahrtenbuch',
+    path: '/fahrtenbuch',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLeistungskatalogRoute =
   AuthenticatedLeistungskatalogRouteImport.update({
     id: '/leistungskatalog',
@@ -106,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/berechnungen': typeof AuthenticatedBerechnungenRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/fahrtenbuch': typeof AuthenticatedFahrtenbuchRoute
   '/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
   '/rechnungen': typeof AuthenticatedRechnungenRoute
   '/unterlagen': typeof AuthenticatedUnterlagenRoute
@@ -121,6 +129,7 @@ export interface FileRoutesByTo {
   '/berechnungen': typeof AuthenticatedBerechnungenRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/fahrtenbuch': typeof AuthenticatedFahrtenbuchRoute
   '/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
   '/rechnungen': typeof AuthenticatedRechnungenRoute
   '/unterlagen': typeof AuthenticatedUnterlagenRoute
@@ -138,6 +147,7 @@ export interface FileRoutesById {
   '/_authenticated/berechnungen': typeof AuthenticatedBerechnungenRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/_authenticated/fahrtenbuch': typeof AuthenticatedFahrtenbuchRoute
   '/_authenticated/leistungskatalog': typeof AuthenticatedLeistungskatalogRoute
   '/_authenticated/rechnungen': typeof AuthenticatedRechnungenRoute
   '/_authenticated/unterlagen': typeof AuthenticatedUnterlagenRoute
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/berechnungen'
     | '/dashboard'
     | '/einstellungen'
+    | '/fahrtenbuch'
     | '/leistungskatalog'
     | '/rechnungen'
     | '/unterlagen'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/berechnungen'
     | '/dashboard'
     | '/einstellungen'
+    | '/fahrtenbuch'
     | '/leistungskatalog'
     | '/rechnungen'
     | '/unterlagen'
@@ -186,6 +198,7 @@ export interface FileRouteTypes {
     | '/_authenticated/berechnungen'
     | '/_authenticated/dashboard'
     | '/_authenticated/einstellungen'
+    | '/_authenticated/fahrtenbuch'
     | '/_authenticated/leistungskatalog'
     | '/_authenticated/rechnungen'
     | '/_authenticated/unterlagen'
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEinstellungenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/fahrtenbuch': {
+      id: '/_authenticated/fahrtenbuch'
+      path: '/fahrtenbuch'
+      fullPath: '/fahrtenbuch'
+      preLoaderRoute: typeof AuthenticatedFahrtenbuchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/leistungskatalog': {
       id: '/_authenticated/leistungskatalog'
       path: '/leistungskatalog'
@@ -309,6 +329,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBerechnungenRoute: typeof AuthenticatedBerechnungenRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedEinstellungenRoute: typeof AuthenticatedEinstellungenRoute
+  AuthenticatedFahrtenbuchRoute: typeof AuthenticatedFahrtenbuchRoute
   AuthenticatedLeistungskatalogRoute: typeof AuthenticatedLeistungskatalogRoute
   AuthenticatedRechnungenRoute: typeof AuthenticatedRechnungenRoute
   AuthenticatedUnterlagenRoute: typeof AuthenticatedUnterlagenRoute
@@ -323,6 +344,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBerechnungenRoute: AuthenticatedBerechnungenRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedEinstellungenRoute: AuthenticatedEinstellungenRoute,
+  AuthenticatedFahrtenbuchRoute: AuthenticatedFahrtenbuchRoute,
   AuthenticatedLeistungskatalogRoute: AuthenticatedLeistungskatalogRoute,
   AuthenticatedRechnungenRoute: AuthenticatedRechnungenRoute,
   AuthenticatedUnterlagenRoute: AuthenticatedUnterlagenRoute,

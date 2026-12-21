@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Calculator,
+  Car,
   FileSignature,
   FolderOpen,
   LayoutDashboard,
@@ -25,6 +26,7 @@ const GROUPS = [
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { to: "/auftraege", label: "Aufträge", icon: ClipboardList },
+      { to: "/fahrtenbuch", label: "Fahrtenbuch", icon: Car },
     ],
   },
   {
@@ -112,13 +114,13 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen">
-      <aside className="glass sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-6 overflow-y-auto rounded-none border-y-0 border-l-0 p-4 lg:flex">
+      <aside className="glass sticky top-0 hidden print:!hidden h-screen w-64 shrink-0 flex-col gap-6 overflow-y-auto rounded-none border-y-0 border-l-0 p-4 lg:flex">
         <Brand />
         <NavLinks />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-30 flex flex-wrap items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 sm:px-6">
+        <header className="glass sticky top-0 z-30 flex print:hidden flex-wrap items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 sm:px-6">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden">
