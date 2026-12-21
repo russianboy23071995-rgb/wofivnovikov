@@ -119,6 +119,63 @@ export type Database = {
         }
         Relationships: []
       }
+      fahrten: {
+        Row: {
+          auftrag_id: string | null
+          created_at: string
+          destination: string
+          id: string
+          km: number
+          note: string
+          odometer_end: number | null
+          odometer_start: number | null
+          purpose: string
+          start_address: string
+          trip_date: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auftrag_id?: string | null
+          created_at?: string
+          destination?: string
+          id?: string
+          km?: number
+          note?: string
+          odometer_end?: number | null
+          odometer_start?: number | null
+          purpose?: string
+          start_address?: string
+          trip_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          auftrag_id?: string | null
+          created_at?: string
+          destination?: string
+          id?: string
+          km?: number
+          note?: string
+          odometer_end?: number | null
+          odometer_start?: number | null
+          purpose?: string
+          start_address?: string
+          trip_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fahrten_auftrag_id_fkey"
+            columns: ["auftrag_id"]
+            isOneToOne: false
+            referencedRelation: "auftraege"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leistungen: {
         Row: {
           created_at: string
@@ -157,6 +214,8 @@ export type Database = {
         Row: {
           deduction_factors: NonNullable<Json>
           deduction_names: string[]
+          km_rate: number
+          trip_start_address: string
           updated_at: string
           user_id: string
         }
@@ -164,12 +223,16 @@ export type Database = {
         Insert: {
           deduction_factors?: NonNullable<Json>
           deduction_names?: string[]
+          km_rate?: number
+          trip_start_address?: string
           updated_at?: string
           user_id?: string
         }
         Update: {
           deduction_factors?: NonNullable<Json>
           deduction_names?: string[]
+          km_rate?: number
+          trip_start_address?: string
           updated_at?: string
           user_id?: string
         }
