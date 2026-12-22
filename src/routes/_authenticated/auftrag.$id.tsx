@@ -1125,7 +1125,8 @@ function Index() {
                                       "mt-1 h-7 text-xs",
                                       room.outdoorFactorReason?.trim() ? "" : missingClass,
                                     )}
-                                    placeholder="Begründung für mehr als 25 %"
+                                    placeholder="Begründung, z. B. Südlage, überdacht, unverbaubarer Blick"
+                                    title="Erscheint im PDF als „Abweichende Anrechnung nach § 4 Nr. 4 WoFlV (Regelfall 25 %): …“"
                                     value={room.outdoorFactorReason ?? ""}
                                     onChange={(event) => updateRoom(room.id, { outdoorFactorReason: event.target.value })}
                                   />

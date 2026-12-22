@@ -7,7 +7,13 @@ import { emptyDeductionLines, roomArea } from "./area";
 import { readWoflvJson } from "./cad-import";
 import { effectiveDeductionFactor } from "./deduction-kind";
 import { newRoom } from "./merge";
-import { outdoorFactorIssue, outdoorKindOf, outdoorLabel, suggestOutdoorKind } from "./outdoor";
+import {
+  outdoorFactorIssue,
+  outdoorKindOf,
+  outdoorNote,
+  outdoorLabel,
+  suggestOutdoorKind,
+} from "./outdoor";
 import { emptyProject } from "./project";
 import { buildRoomCard, visibleCad } from "./room-card";
 import { buildSketch } from "./sketch";
@@ -63,7 +69,19 @@ test("Außenfläche: über 25 % nur mit Begründung, über 50 % gesperrt", () =>
   const card = buildRoomCard(
     outdoor("Loggia", "2,00 m x 2,00 m", { factor: "50 %", outdoorFactorReason: " überdacht " }),
   );
-  assert.equal(card.outdoorReason, "überdacht");
+  assert.equal(
+    card.outdoorNote,
+    "Abweichende Anrechnung nach § 4 Nr. 4 WoFlV (Regelfall 25 %): überdacht.",
+  );
+  // Regelfall 25 %: kein Vermerk, auch wenn ein Text eingetragen ist
+  const regular = buildRoomCard(
+    outdoor("Loggia", "2,00 m x 2,00 m", { outdoorFactorReason: "überdacht" }),
+  );
+  assert.equal(regular.outdoorNote, undefined);
+  assert.equal(
+    outdoorNote("50 %", "Südlage, unverbaubarer Blick ins Grüne!"),
+    "Abweichende Anrechnung nach § 4 Nr. 4 WoFlV (Regelfall 25 %): Südlage, unverbaubarer Blick ins Grüne!",
+  );
 });
 
 test("Abnahme: Testraum 4 × 5 m mit Flächen unter 1 m und 1–2 m ergibt 12,50 m², auch mit 0 % in der Zeile", () => {

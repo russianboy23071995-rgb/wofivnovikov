@@ -19,6 +19,7 @@ import {
 import { emptyDeductionLines, negligibleParts, roomArea, roomFactor, sumAreas } from "@/lib/woflv/area";
 import { effectiveDeductionFactor } from "@/lib/woflv/deduction-kind";
 import { exportDeductionName } from "@/lib/woflv/room-card";
+import { outdoorNote } from "@/lib/woflv/outdoor";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
@@ -83,6 +84,9 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
             </span>
           ),
         )}
+        {room.terrace && outdoorNote(room.factor, room.outdoorFactorReason) ? (
+          <span className="calc-line calc-note">{outdoorNote(room.factor, room.outdoorFactorReason)}</span>
+        ) : null}
       </td>
       <td className="col-factor">
         {room.calculationLines.length === 0 ? roomFactor(room).replace(" ", "") : null}
