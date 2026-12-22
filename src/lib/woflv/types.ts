@@ -1,3 +1,5 @@
+import type { OutdoorKind } from "./outdoor";
+
 export type AreaKind = "living" | "usable" | "none";
 
 export type Factor = "0 %" | "25 %" | "50 %" | "75 %" | "100 %";
@@ -69,8 +71,12 @@ export interface RoomItem {
   deductionFactors?: Record<number, Factor>;
   /** Bezeichnung je Abzugszeile (z. B. Fensternische), Schlüssel = Index in calculationLines. */
   deductionNames?: Record<number, string>;
-  /** Terrasse: Grundfläche × Raumfaktor, Abzüge entfallen. */
+  /** Außenfläche (Terrasse, Loggia …): Grundfläche × Raumfaktor, Abzüge entfallen. */
   terrace?: boolean;
+  /** Flächenart der Außenfläche; fehlt sie (ältere Projekte), gilt der Vorschlag aus dem Raumnamen. */
+  outdoorKind?: OutdoorKind;
+  /** Begründung, wenn eine Außenfläche zu mehr als 25 % angerechnet wird. */
+  outdoorFactorReason?: string;
   /** Vom Nutzer bewusst gesetzte Felder (Pflicht vor dem Export). */
   confirmed?: { floor?: boolean; kind?: boolean; factor?: boolean };
   /** Nachkommastellen, auf die jedes Maß vor dem Rechnen gerundet wird (Standard 2).

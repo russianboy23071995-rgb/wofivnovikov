@@ -38,10 +38,20 @@ import { useNavigate } from "@tanstack/react-router";
 import { formatArea, formatNumber, toCalcLines } from "@/lib/woflv/format";
 import { parseWoflvWorkbook, type ParsedRoom } from "@/lib/woflv/parse";
 import { applyCadInfo, CadImportError, isWoflvJsonFile, readWoflvJson, type CadImportResult } from "@/lib/woflv/cad-import";
-import { negligibleParts, roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
+import { emptyDeductionLines, negligibleParts, roomArea, roomBreakdown, sumAreas } from "@/lib/woflv/area";
+import { FIXED_DEDUCTION_FACTOR } from "@/lib/woflv/deduction-kind";
+import {
+  OUTDOOR_DEFAULT_FACTOR,
+  OUTDOOR_FACTOR_BLOCKED,
+  OUTDOOR_KINDS,
+  outdoorFactorIssue,
+  outdoorKindOf,
+  suggestOutdoorKind,
+  type OutdoorKind,
+} from "@/lib/woflv/outdoor";
 import type { AreaKind, CadDeductionKind, Factor, ProjectState, RoomItem } from "@/lib/woflv/types";
 import { DEDUCTION_COLORS, subscript } from "@/lib/woflv/sketch";
-import { isOvermeasured, kindFromName, letterFor } from "@/lib/woflv/room-card";
+import { isOvermeasured, kindFromName, letterFor, visibleCad } from "@/lib/woflv/room-card";
 
 const FACTOR_OPTIONS: Factor[] = ["100 %", "75 %", "50 %", "25 %", "0 %"];
 
@@ -49,7 +59,7 @@ const FACTOR_OPTIONS: Factor[] = ["100 %", "75 %", "50 %", "25 %", "0 %"];
 function deductionMeta(room: RoomItem, lines: number[]) {
   // group: alle Zeilen desselben Bauteils (C₁ + C₂), für die 0,10-m²-Grenze zählt die Summe
   const meta = new Map<number, { letter: string; kind: CadDeductionKind; group: number[] }>();
-  room.cad?.deductions.forEach((d) => {
+  visibleCad(room)?.deductions.forEach((d) => {
     const group = d.pieces.map((p) => p.line);
     d.pieces.forEach((piece) =>
       meta.set(piece.line, {
@@ -332,6 +342,18 @@ function Index() {
     if ("factor" in patch) confirmed.factor = true;
     // Raumfaktor gilt nur für Terrassen: ein- oder ausschalten verlangt neue Wahl bzw. setzt 100 %
     if ("terrace" in patch && !("factor" in patch) && !!patch.terrace !== !!room.terrace) {
+      // Außenfläche: Standardfaktor 25 % und Flächenart aus dem Namen vorschlagen; zurück: 100 %
+      if (patch.terrace) {
+        confirmed.factor = true;
+        return {
+          ...room,
+          ...patch,
+          factor: OUTDOOR_DEFAULT_FACTOR as Factor,
+          factorChanged: false,
+          outdoorKind: room.outdoorKind ?? suggestOutdoorKind(room.name),
+          confirmed,
+        };
+      }
       confirmed.factor = false;
       return { ...room, ...patch, factor: "100 %", factorChanged: false, confirmed };
     }
@@ -363,8 +385,15 @@ function Index() {
     if (!room.confirmed?.floor) missing.push("Geschoss");
     if (!room.confirmed?.kind) missing.push("Art");
     if (room.terrace && !room.confirmed?.factor) missing.push("Faktor");
-    const dedLines = toCalcLines(room.calculationLines, room.measureDigits).filter((l) => l.deduction && !l.section);
-    if (!room.terrace && dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex])) {
+    const outdoorIssue = room.terrace ? outdoorFactorIssue(room.factor, room.outdoorFactorReason) : null;
+    if (outdoorIssue === "blocked") missing.push("Faktor über 50 % (§ 4 Nr. 4 WoFlV)");
+    if (outdoorIssue === "reason") missing.push("Begründung für mehr als 25 %");
+    const empty = emptyDeductionLines(room);
+    const dedLines = toCalcLines(room.calculationLines, room.measureDigits).filter(
+      (l) => l.deduction && !l.section && !empty.has(l.sourceIndex),
+    );
+    const fixed = (line: number) => FIXED_DEDUCTION_FACTOR[deductionMeta(room, [line]).get(line)?.kind ?? "other"];
+    if (!room.terrace && dedLines.some((l) => !room.deductionFactors?.[l.sourceIndex] && !fixed(l.sourceIndex))) {
       missing.push("Abzüge nach WoFlV");
     }
     return missing;
@@ -876,7 +905,8 @@ function Index() {
                       const lineInfo = new Map(breakdown.lines.map((l) => [l.sourceIndex, l]));
                       const calcLines = toCalcLines(room.calculationLines, room.measureDigits, negligibleParts(room));
                       const baseLines = calcLines.filter((line) => !line.deduction && !line.section);
-                      const dedLines = calcLines.filter((line) => line.deduction && !line.section);
+                      const emptyDed = emptyDeductionLines(room);
+                      const dedLines = calcLines.filter((line) => line.deduction && !line.section && !emptyDed.has(line.sourceIndex));
                       const dedMeta = deductionMeta(room, dedLines.map((l) => l.sourceIndex));
                       const factorShown = room.terrace || room.factorChanged ? room.factor : null;
                       const baseSum = baseLines.reduce((sum, l) => sum + (lineInfo.get(l.sourceIndex)?.value ?? 0), 0);
@@ -1023,7 +1053,10 @@ function Index() {
                               >
                                 <option value="" disabled>Bitte wählen</option>
                                 {FACTOR_OPTIONS.map((f) => (
-                                  <option key={f} value={f}>{f}</option>
+                                  <option key={f} value={f} disabled={OUTDOOR_FACTOR_BLOCKED(f)}>
+                                    {f}
+                                    {OUTDOOR_FACTOR_BLOCKED(f) ? " (gesperrt)" : ""}
+                                  </option>
                                 ))}
                               </select>
                             ) : room.factorChanged ? (
@@ -1066,19 +1099,50 @@ function Index() {
                                 checked={!!room.terrace}
                                 onChange={(event) => updateRoom(room.id, { terrace: event.target.checked })}
                               />
-                              Terrasse
+                              Außenfläche
                             </label>
+                            {room.terrace ? (
+                              <>
+                                <select
+                                  className={cn(selectClass, "mt-1 h-7 text-xs")}
+                                  value={outdoorKindOf(room)}
+                                  title="Flächenart der Außenfläche (Pflichtfeld)"
+                                  onChange={(event) =>
+                                    updateRoom(room.id, { outdoorKind: event.target.value as OutdoorKind })
+                                  }
+                                >
+                                  {OUTDOOR_KINDS.map((k) => (
+                                    <option key={k} value={k}>{k}</option>
+                                  ))}
+                                </select>
+                                {outdoorFactorIssue(room.factor, "x") === "blocked" ? (
+                                  <span className="mt-1 block text-[11px] leading-tight font-medium text-destructive">
+                                    Über 50 % gesperrt (§ 4 Nr. 4 WoFlV)
+                                  </span>
+                                ) : Number.parseFloat(room.factor) > 25 ? (
+                                  <Input
+                                    className={cn(
+                                      "mt-1 h-7 text-xs",
+                                      room.outdoorFactorReason?.trim() ? "" : missingClass,
+                                    )}
+                                    placeholder="Begründung für mehr als 25 %"
+                                    value={room.outdoorFactorReason ?? ""}
+                                    onChange={(event) => updateRoom(room.id, { outdoorFactorReason: event.target.value })}
+                                  />
+                                ) : null}
+                              </>
+                            ) : null}
                           </td>
                           <td className="py-1.5 pr-2" onClick={(event) => event.stopPropagation()}>
                             {room.terrace ? (
-                              <span className="block text-xs text-muted-foreground">Terrasse: Grundfläche × Faktor, keine Abzüge</span>
+                              <span className="block text-xs text-muted-foreground">{outdoorKindOf(room)}: Grundfläche × Faktor, keine Abzüge</span>
                             ) : dedLines.length > 0 ? (
                               <div className="flex flex-col gap-1">
                                 {dedLines.map((line) => {
                                   const info = lineInfo.get(line.sourceIndex);
                                   const meta = dedMeta.get(line.sourceIndex) ?? { letter: "?", kind: "other" as const, group: [line.sourceIndex] };
                                   const color = DEDUCTION_COLORS[meta.kind];
-                                  const factor = room.deductionFactors?.[line.sourceIndex];
+                                  const factor = FIXED_DEDUCTION_FACTOR[meta.kind] ?? room.deductionFactors?.[line.sourceIndex];
                                   const over = isOvermeasured(
                                     meta.kind,
                                     meta.group.reduce((sum, l) => sum + (lineInfo.get(l)?.value ?? 0), 0),
@@ -1128,10 +1192,18 @@ function Index() {
                                           <option key={name} value={name}>{name}</option>
                                         ))}
                                       </select>
+                                      {FIXED_DEDUCTION_FACTOR[meta.kind] ? (
+                                        <span
+                                          className="flex h-7 items-center px-1 text-xs"
+                                          title="Fläche unter 1 m lichter Höhe wird immer zu 100 % abgezogen"
+                                        >
+                                          {FIXED_DEDUCTION_FACTOR[meta.kind]} fest
+                                        </span>
+                                      ) : (
                                       <select
                                         className={cn(selectClass, "h-7 px-1 text-xs", factor ? "" : missingClass)}
                                         value={factor ?? ""}
-                                        title="Anrechnung der Abzugsfläche"
+                                        title="Abzug der Fläche in %"
                                         onChange={(event) =>
                                           updateRoom(room.id, {
                                             deductionFactors: {
@@ -1146,6 +1218,7 @@ function Index() {
                                           <option key={f} value={f}>{f}</option>
                                         ))}
                                       </select>
+                                      )}
                                       <span className="col-span-2 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums" title="Rechenweg der Abzugsfläche">
                                         <span>{line.body}</span>
                                         {info ? (
@@ -1237,7 +1310,7 @@ function Index() {
                   </DialogDescription>
                 </DialogHeader>
                 <div className="flex justify-center rounded-md border border-border bg-white p-4">
-                  <RoomSketch cad={room.cad} name={room.name} scale={1.4} />
+                  <RoomSketch cad={visibleCad(room)!} name={room.name} scale={1.4} />
                 </div>
                 {room.cad.notes.length > 0 ? (
                   <ul className="list-disc pl-5 text-xs text-muted-foreground">

@@ -7,6 +7,7 @@
  *
  *  Rechenweg-Zeilen werden als echte Formel ausgewertet (Punkt vor Strich, Klammern),
  *  damit auch Trapeze wie „(2,5 + 3,1) / 2 × 4“ oder „a × b / 2 × c“ richtig gerechnet werden. */
+import { effectiveDeductionFactor } from "./deduction-kind";
 import type { RoomItem } from "./types";
 
 const pct = (f: string | undefined) => {
@@ -194,6 +195,24 @@ export function negligibleParts(room: { calculationLines: string[]; measureDigit
   return skip;
 }
 
+/** Abzugszeilen ohne Fläche, weil mindestens ein Maß 0 ist („0,00 m × 0,00 m / 2“).
+ *  Sie werden in Tabelle, Summenformel und Skizze ausgelassen. Kleine echte Flächen
+ *  (Ergebnis gerundet 0,00 m², aber nicht 0) bleiben erhalten. */
+export function emptyDeductionLines(room: { calculationLines: string[]; measureDigits?: 2 | 3 | undefined }): Set<number> {
+  const empty = new Set<number>();
+  let inDed = false;
+  room.calculationLines.forEach((raw, i) => {
+    const t = raw.trim();
+    if (!t) return;
+    if (t.startsWith("Abzüge")) {
+      inDed = true;
+      return;
+    }
+    if (inDed && lineValue(t, room.measureDigits ?? 2) === 0) empty.add(i);
+  });
+  return empty;
+}
+
 export interface LineBreakdown {
   sourceIndex: number;
   deduction: boolean;
@@ -212,6 +231,8 @@ export interface AreaBreakdown {
 
 export function roomBreakdown(
   room: Pick<RoomItem, "calculationLines" | "rawArea" | "deductionFactors"> & {
+    deductionNames?: RoomItem["deductionNames"];
+    cad?: RoomItem["cad"];
     factor?: string;
     factorChanged?: boolean;
     terrace?: boolean;
@@ -239,7 +260,7 @@ export function roomBreakdown(
     if (!inDed && splitLine(t).marker === "-") v = -v;
     // Grundflächenzeilen: Raumfaktor (nur mit Haken „Ändern“); Terrassen erst nach der Summe
     const factor = inDed
-      ? pct(room.deductionFactors?.[i])
+      ? pct(effectiveDeductionFactor(room, i))
       : room.terrace
         ? 1
         : pct(roomFactor({ factor: room.factor ?? "100 %", factorChanged: room.factorChanged }));

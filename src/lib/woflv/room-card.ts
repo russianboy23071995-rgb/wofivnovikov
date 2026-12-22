@@ -3,9 +3,13 @@
  *  Ergebnisband und Flächenkasten. Funktioniert mit und ohne Geometrie aus Novikov CAD:
  *  ohne CAD wird jede Abzugszeile ein eigener Buchstabe, die Art folgt aus der Bezeichnung. */
 
-import { negligibleParts, roomBreakdown, roomFactor, roundCommercial } from "./area";
+import { emptyDeductionLines, negligibleParts, roomBreakdown, roomFactor, roundCommercial } from "./area";
+import { effectiveDeductionFactor, kindFromName } from "./deduction-kind";
 import { toCalcLines } from "./format";
-import type { AreaKind, CadDeductionKind, RoomItem } from "./types";
+import { outdoorKindOf, type OutdoorKind } from "./outdoor";
+import type { AreaKind, CadDeductionKind, CadRoomGeometry, RoomItem } from "./types";
+
+export { kindFromName };
 
 export interface CardPart {
   key: string;
@@ -45,8 +49,28 @@ export interface RoomCard {
   deductionSum: number;
   result: number;
   areaKind: AreaKind;
-  /** Terrasse: Grundfläche × Raumfaktor, ohne Abzüge */
+  /** Außenfläche: Grundfläche × Raumfaktor, ohne Abzüge */
   terraceFactor?: string;
+  /** Flächenart der Außenfläche (Terrasse, Loggia …) */
+  outdoorKind?: OutdoorKind;
+  /** Begründung bei mehr als 25 % */
+  outdoorReason?: string;
+}
+
+/** CAD-Geometrie ohne leere Abzugsteile (ein Maß 0). Gefiltert wird vor der Nummerierung:
+ *  Kennbuchstaben A, B, C … und Indizes ₁, ₂ … laufen danach lückenlos. */
+export function visibleCad(room: Pick<RoomItem, "cad" | "calculationLines" | "measureDigits">): CadRoomGeometry | undefined {
+  if (!room.cad) return undefined;
+  const empty = emptyDeductionLines(room);
+  const deductions = room.cad.deductions
+    .map((d) => ({ ...d, pieces: d.pieces.filter((p) => !empty.has(p.line)) }))
+    .filter((d) => d.pieces.length > 0)
+    .map((d, i) => ({
+      ...d,
+      letter: letterFor(i),
+      pieces: [...d.pieces].sort((a, b) => a.index - b.index).map((p, j) => ({ ...p, index: j + 1 })),
+    }));
+  return { ...room.cad, deductions };
 }
 
 const SUB = "₀₁₂₃₄₅₆₇₈₉";
@@ -56,18 +80,6 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export function letterFor(index: number): string {
   if (index < 26) return LETTERS[index]!;
   return LETTERS[Math.floor(index / 26) - 1]! + LETTERS[index % 26]!;
-}
-
-/** Abzugsart aus der Bezeichnung (Excel-Räume ohne CAD-Geometrie). */
-export function kindFromName(name: string | undefined): CadDeductionKind {
-  const n = (name ?? "").toLowerCase();
-  if (/schornstein|kamin|pfeiler|stütze|säule/.test(n)) return "chimney";
-  if (/(kleiner|unter)\s*1\s*m/.test(n)) return "height_below_1";
-  if (/1\s*[-–]\s*2\s*m/.test(n)) return "height_1_2";
-  if (/vormauer|verkleid|vorwand/.test(n)) return "lining";
-  if (/nische/.test(n)) return "niche";
-  if (/treppe/.test(n)) return "stair";
-  return "other";
 }
 
 /** § 3 Abs. 3 Nr. 1 WoFlV: Schornsteine, Pfeiler, Säulen, Vormauerungen und Bekleidungen werden nur
@@ -118,17 +130,19 @@ export function buildRoomCard(room: RoomItem): RoomCard {
       };
     });
 
-  const dedLines = room.terrace ? [] : lines.filter((l) => l.deduction && !l.section);
+  const empty = emptyDeductionLines(room);
+  const dedLines = room.terrace ? [] : lines.filter((l) => l.deduction && !l.section && !empty.has(l.sourceIndex));
   const deductions: CardDeduction[] = [];
   const nameOf = (line: number) => room.deductionNames?.[line];
+  const cad = visibleCad(room);
   if (room.cad && room.cad.deductions.length > 0 && !room.terrace) {
-    room.cad.deductions.forEach((ded) => {
+    (cad?.deductions ?? []).forEach((ded) => {
       const pieceLines = ded.pieces.map((p) => p.line);
       const pieceInfo = pieceLines.map((line) => ({
         line,
         calc: lines.find((l) => l.sourceIndex === line)?.body ?? "",
         value: values.get(line)?.value ?? 0,
-        factor: pctText(room.deductionFactors?.[line]),
+        factor: pctText(effectiveDeductionFactor(room, line)),
       }));
       const same = pieceInfo.every((p) => p.factor === pieceInfo[0]?.factor);
       const area = pieceInfo.reduce((s, p) => s + p.value, 0);
@@ -161,7 +175,7 @@ export function buildRoomCard(room: RoomItem): RoomCard {
     dedLines.forEach((l, i) => {
       const v = values.get(l.sourceIndex);
       const name = nameOf(l.sourceIndex);
-      const factor = pctText(room.deductionFactors?.[l.sourceIndex]);
+      const factor = pctText(effectiveDeductionFactor(room, l.sourceIndex));
       const kind = kindFromName(name);
       const deducted = (v?.value ?? 0) * pctValue(factor);
       const overmeasured = isOvermeasured(kind, v?.value ?? 0) && deducted === 0;
@@ -188,7 +202,13 @@ export function buildRoomCard(room: RoomItem): RoomCard {
     deductionSum: roundCommercial(breakdown.deductions),
     result: breakdown.area,
     areaKind: room.areaKind,
-    ...(room.terrace ? { terraceFactor: pctText(room.factor) } : {}),
+    ...(room.terrace
+      ? {
+          terraceFactor: pctText(room.factor),
+          outdoorKind: outdoorKindOf(room),
+          ...(room.outdoorFactorReason?.trim() ? { outdoorReason: room.outdoorFactorReason.trim() } : {}),
+        }
+      : {}),
   };
 }
 
