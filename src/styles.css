@@ -576,11 +576,11 @@
 .rk-lead { margin: 0 0 8px; font-size: 12px; line-height: 1.55; color: #444; max-width: 600px; }
 
 .rk-reason { display: block; font-size: 0.85em; color: #5e5e5e; font-weight: 400; margin-top: 2px; }
-.rk-lg { display: grid; grid-template-columns: 44px minmax(0, 1fr) 150px; gap: 3px 14px; padding: 10px 0; border-bottom: 1px solid #efefef; align-items: start; }
+.rk-lg { display: grid; grid-template-columns: 44px minmax(0, 1fr) 150px; gap: 2px 14px; padding: 5px 0; border-bottom: 1px solid #efefef; align-items: start; }
 .rk-lg:last-child { border-bottom: none; }
 .rk-lg svg { grid-row: span 2; }
 .rk-lg h3 { margin: 0; font-size: 13px; font-weight: 600; }
-.rk-lg p { margin: 0; font-size: 11px; line-height: 1.5; color: #444; grid-column: 2; }
+.rk-lg p { margin: 0; font-size: 11px; line-height: 1.42; color: #444; grid-column: 2; }
 .rk-lg .pct { justify-self: end; font-size: 11px; font-weight: 700; padding: 3px 8px; background: #efefef; white-space: nowrap; }
 .rk-lg .par { font-size: 10px; color: #5e5e5e; grid-column: 3; text-align: right; }
 .rk-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }

@@ -2,7 +2,7 @@
  *  Deckblatt, Legende, je Geschoss ein Abschnitt mit Raumkarten (Tabellen + Skizze + Ergebnisband),
  *  Fortsetzung über Seiten, Zusammenfassung mit allen Räumen. Ein Raum wird nie geteilt. */
 import type { ReactNode } from "react";
-import stampSignature from "@/assets/stamp_signature.png.asset.json";
+import stampUrl from "@/assets/stempel.png";
 import { Paginated, type DocBlock, type DocSection } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RoomSketch } from "@/components/woflv/RoomSketch";
@@ -398,8 +398,7 @@ function Legend({ hasWintergarden }: { hasWintergarden: boolean }) {
           <div className="big">15,17 m²</div>
           <div>
             Berechnet wird mit den angegebenen Maßen; das Ergebnis wird kaufmännisch auf zwei
-            Nachkommastellen gerundet. Summen werden mit ungerundeten Werten gebildet. Beim
-            Nachrechnen mit den gerundeten Einzelwerten sind daher Abweichungen von 0,01 m² möglich.
+            Nachkommastellen gerundet.
           </div>
         </div>
       </div>
@@ -560,7 +559,7 @@ export function RaumkarteDocument({ info, floors, rooms }: Props) {
     node: (
       <div className="rk-signoff">
         <div>Berechnung und Aufmaß aufgestellt durch</div>
-        <img src={stampSignature.url} className="doc-stamp" alt={COMPANY_NAME} />
+        <img src={stampUrl} className="doc-stamp" alt={COMPANY_NAME} />
         <div>
           {info.footerLocation}, {info.footerDate}
         </div>

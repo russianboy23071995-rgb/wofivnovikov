@@ -31,7 +31,7 @@ Aufmaß erfolgte am:
 
 4. Messgenauigkeit und Toleranzen
 Abweichungen im Rahmen üblicher Messtoleranzen sind aufgrund von Putzstärken, Bauteilunebenheiten sowie konstruktiven und materialbedingten Verformungen möglich.
-Alle Flächenangaben sind kaufmännisch auf zwei Nachkommastellen gerundet (z. B. 10,445 m² → 10,45 m²).
+Alle Flächenangaben sind kaufmännisch auf zwei Nachkommastellen gerundet (z. B. 10,445 m² → 10,45 m²). Innerhalb eines Raumes wird mit ungerundeten Werten gerechnet. Beim Nachrechnen mit den gerundeten Einzelwerten sind daher Abweichungen von 0,01 m² möglich.
 
 5. Zweck und Geltungsbereich der Berechnung
 Diese Wohnflächenberechnung dient ausschließlich der Flächenermittlung nach WoFlV.
@@ -52,7 +52,7 @@ Ein Aufmaß vor Ort wurde nicht durchgeführt. Die Berechnung beruht auf den vor
 
 4. Messgenauigkeit und Toleranzen
 Abweichungen im Rahmen üblicher Messtoleranzen sind aufgrund von Putzstärken, Bauteilunebenheiten sowie konstruktiven und materialbedingten Verformungen möglich.
-Alle Flächenangaben sind kaufmännisch auf zwei Nachkommastellen gerundet (z. B. 10,445 m² → 10,45 m²).
+Alle Flächenangaben sind kaufmännisch auf zwei Nachkommastellen gerundet (z. B. 10,445 m² → 10,45 m²). Innerhalb eines Raumes wird mit ungerundeten Werten gerechnet. Beim Nachrechnen mit den gerundeten Einzelwerten sind daher Abweichungen von 0,01 m² möglich.
 
 5. Zweck und Geltungsbereich der Berechnung
 Diese Wohnflächenberechnung dient ausschließlich der Flächenermittlung nach WoFlV.
