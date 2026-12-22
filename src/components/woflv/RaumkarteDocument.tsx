@@ -14,8 +14,10 @@ import {
   calcSegments,
   KIND_LABEL,
   RESULT_LABEL,
+  visibleCad,
   type RoomCard,
 } from "@/lib/woflv/room-card";
+import { outdoorLabel } from "@/lib/woflv/outdoor";
 import { DEDUCTION_COLORS } from "@/lib/woflv/sketch";
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
 
@@ -48,7 +50,7 @@ function Chip({ children, bg, fg }: { children: ReactNode; bg: string; fg: strin
   );
 }
 
-function TableHead({ last }: { last: string }) {
+function TableHead({ last, pct = "Anrechnung" }: { last: string; pct?: string }) {
   return (
     <tr>
       <th className="w1">Kürzel</th>
@@ -57,7 +59,7 @@ function TableHead({ last }: { last: string }) {
       <th className="n w4">
         Fläche <i>in m²</i>
       </th>
-      <th className="n w5">Anrechnung</th>
+      <th className="n w5">{pct}</th>
       <th className="n w6">
         {last} <i>in m²</i>
       </th>
@@ -114,7 +116,7 @@ function RoomCardView({ room, card }: { room: RoomItem; card: RoomCard }) {
               <div className="rk-cap ab">ABZÜGE</div>
               <table className="rk-rt">
                 <tbody>
-                  <TableHead last="Abzug" />
+                  <TableHead last="Abzug" pct="Abzug in %" />
                   {card.deductions.map((d) => {
                     const c = DEDUCTION_COLORS[d.kind];
                     return [
@@ -159,7 +161,7 @@ function RoomCardView({ room, card }: { room: RoomItem; card: RoomCard }) {
           ) : null}
         </div>
         {room.cad ? (
-          <RoomSketch cad={room.cad} name={room.name} fit={{ width: 155, height: 240 }} />
+          <RoomSketch cad={visibleCad(room)!} name={room.name} fit={{ width: 155, height: 240 }} />
         ) : null}
       </div>
       <div className={`rk-rf ${kindClass}`}>
@@ -171,7 +173,10 @@ function RoomCardView({ room, card }: { room: RoomItem; card: RoomCard }) {
             </tr>
             {card.terraceFactor ? (
               <tr>
-                <td>Terrasse: angerechnet zu {card.terraceFactor}</td>
+                <td>
+                  {outdoorLabel(card.outdoorKind ?? "Terrasse", card.terraceFactor)}
+                  {card.outdoorReason ? <span className="rk-reason">Begründung: {card.outdoorReason}</span> : null}
+                </td>
                 <td className="n">× {card.terraceFactor}</td>
               </tr>
             ) : card.deductions.length > 0 ? (
@@ -198,7 +203,7 @@ function RoomCardView({ room, card }: { room: RoomItem; card: RoomCard }) {
 }
 
 const LEGEND: {
-  kind: keyof typeof DEDUCTION_COLORS | "part";
+  kind: keyof typeof DEDUCTION_COLORS | "part" | "outdoor" | "wintergarden";
   title: string;
   pct: string;
   text: string;
@@ -208,8 +213,8 @@ const LEGEND: {
     kind: "part",
     title: "Teilflächen 1, 2, 3 …",
     pct: "100 %",
-    text: "Die Grundfläche wird in Rechtecke und Dreiecke gegliedert. Die Ziffer in der Ecke verweist auf die zugehörige Zeile der Berechnungstabelle. Ermittelt wird ab der Vorderkante der fertigen Wandbekleidung.",
-    par: "§ 3 Abs. 1 WoFlV",
+    text: "Die Grundfläche wird in Rechtecke und Dreiecke gegliedert. Die Ziffer in der Ecke verweist auf die zugehörige Zeile der Berechnungstabelle. Ermittelt wird ab der Vorderkante der fertigen Wandbekleidung. Bei einer lichten Raumhöhe von mindestens 2 m wird die Fläche voll angerechnet.",
+    par: "§ 3 Abs. 1, § 4 Nr. 1 WoFlV",
   },
   {
     kind: "height_1_2",
@@ -223,7 +228,7 @@ const LEGEND: {
     title: "Lichte Raumhöhe unter 1 m",
     pct: "0 %",
     text: "Grundflächen mit einer lichten Raumhöhe von weniger als 1 m werden nicht angerechnet. Bei Überschneidung mit dem Bereich zwischen 1 und 2 m gilt die geringere Anrechnung.",
-    par: "§ 4 Nr. 3 WoFlV",
+    par: "Umkehrschluss aus § 4 Nr. 1 und 2 WoFlV",
   },
   {
     kind: "chimney",
@@ -243,8 +248,8 @@ const LEGEND: {
     kind: "niche",
     title: "Tür- und Fensternischen",
     pct: "0 %",
-    text: "Türnischen werden nicht angerechnet. Fenster- und offene Wandnischen nur, wenn sie bis zum Fußboden reichen und mehr als 0,13 m tief sind.",
-    par: "§ 3 Abs. 2 und 3 WoFlV",
+    text: "Türnischen werden nicht angerechnet. Fenster- und offene Wandnischen werden nur dann angerechnet, wenn sie bis zum Fußboden reichen und mehr als 0,13 m tief sind.",
+    par: "§ 3 Abs. 3 Nr. 3 und 4 WoFlV",
   },
   {
     kind: "stair",
@@ -252,6 +257,20 @@ const LEGEND: {
     pct: "0 %",
     text: "Treppen mit mehr als drei Steigungen sowie deren Treppenabsätze werden nicht angerechnet.",
     par: "§ 3 Abs. 3 Nr. 2 WoFlV",
+  },
+  {
+    kind: "outdoor",
+    title: "Terrassen, Freisitze, Loggien, Balkone, Dachgärten",
+    pct: "25 %",
+    text: "Diese Außenflächen werden in der Regel zu einem Viertel angerechnet, höchstens zur Hälfte. Freisitze werden wie Terrassen behandelt.",
+    par: "§ 4 Nr. 4 WoFlV",
+  },
+  {
+    kind: "wintergarden",
+    title: "Unbeheizbare Wintergärten",
+    pct: "50 %",
+    text: "Unbeheizbare Wintergärten und ähnliche, nach allen Seiten geschlossene Räume werden zur Hälfte angerechnet.",
+    par: "§ 4 Nr. 3 WoFlV",
   },
   {
     kind: "other",
@@ -278,6 +297,14 @@ function LegendSwatch({ kind, id }: { kind: (typeof LEGEND)[number]["kind"]; id:
         <text x="37" y="25" textAnchor="end" fontSize="9" fontWeight="700" fill="#5E5E5E">
           1
         </text>
+      </svg>
+    );
+  }
+  if (kind === "outdoor" || kind === "wintergarden") {
+    return (
+      <svg width="44" height="30" aria-hidden>
+        <rect x="1" y="1" width="42" height="28" fill="#F7F7F2" stroke="#1a1a1a" strokeWidth="1.6" strokeDasharray={kind === "outdoor" ? "4 2" : undefined} />
+        {kind === "wintergarden" ? <path d="M15 1V29M29 1V29" stroke="#8C8C8C" strokeWidth="1" /> : null}
       </svg>
     );
   }
@@ -323,7 +350,7 @@ function LegendSwatch({ kind, id }: { kind: (typeof LEGEND)[number]["kind"]; id:
   );
 }
 
-function Legend() {
+function Legend({ hasWintergarden }: { hasWintergarden: boolean }) {
   return (
     <div className="rk-legend">
       <h1 className="rk-h1">So lesen Sie die Berechnung</h1>
@@ -333,8 +360,11 @@ function Legend() {
         gebracht werden; Farbe und Kennbuchstabe entsprechen den Angaben in der Berechnungstabelle.
       </p>
       <div>
-        {LEGEND.map((row, i) => {
-          const c = row.kind === "part" || row.kind === "other" ? null : DEDUCTION_COLORS[row.kind];
+        {LEGEND.filter((row) => row.kind !== "wintergarden" || hasWintergarden).map((row, i) => {
+          const c =
+            row.kind === "part" || row.kind === "other" || row.kind === "outdoor" || row.kind === "wintergarden"
+              ? null
+              : DEDUCTION_COLORS[row.kind];
           return (
             <div key={row.kind} className="rk-lg">
               <LegendSwatch kind={row.kind} id={`rk-lg-${i}`} />
@@ -368,7 +398,8 @@ function Legend() {
           <div className="big">15,17 m²</div>
           <div>
             Berechnet wird mit den angegebenen Maßen; das Ergebnis wird kaufmännisch auf zwei
-            Nachkommastellen gerundet.
+            Nachkommastellen gerundet. Summen werden mit ungerundeten Werten gebildet. Beim
+            Nachrechnen mit den gerundeten Einzelwerten sind daher Abweichungen von 0,01 m² möglich.
           </div>
         </div>
       </div>
@@ -394,7 +425,11 @@ export function RaumkarteDocument({ info, floors, rooms }: Props) {
   const totalUsable = sumAreas(floorTotals.map((t) => t.usable));
 
   const blocks: DocBlock[] = coverBlocks(info);
-  blocks.push({ key: "legend", breakBefore: true, node: <Legend /> });
+  blocks.push({
+    key: "legend",
+    breakBefore: true,
+    node: <Legend hasWintergarden={rooms.some((room) => /wintergarten/i.test(room.name))} />,
+  });
 
   const sections: Record<string, DocSection> = {};
   floorTotals.forEach((t, floorIndex) => {

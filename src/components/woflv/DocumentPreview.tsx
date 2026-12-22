@@ -11,22 +11,28 @@ import {
   PREFACE_TITLE,
 } from "@/lib/woflv/defaults";
 import {
-  deductionFactorFor,
   formatArea,
   nameLines,
   toCalcLines,
   toPrefaceBlocks,
 } from "@/lib/woflv/format";
-import { negligibleParts, roomArea, roomFactor, sumAreas } from "@/lib/woflv/area";
+import { emptyDeductionLines, negligibleParts, roomArea, roomFactor, sumAreas } from "@/lib/woflv/area";
+import { effectiveDeductionFactor } from "@/lib/woflv/deduction-kind";
 import { exportDeductionName } from "@/lib/woflv/room-card";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
 import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
 import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
 
-const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean; measureDigits?: 2 | 3 }) =>
-  toCalcLines(room.calculationLines, room.measureDigits, negligibleParts(room)).filter(
-    (l) => !room.terrace || !(l.deduction || (l.section && !l.base)),
+/** Rechenweg-Zeilen fürs Dokument: ohne vernachlässigbare Teilflächen und ohne leere Abzüge (ein Maß 0);
+ *  bleibt kein Abzug übrig, entfällt auch die Überschrift „Abzüge“. */
+const calcLinesFor = (room: { calculationLines: string[]; terrace?: boolean; measureDigits?: 2 | 3 }) => {
+  const skip = new Set([...negligibleParts(room), ...emptyDeductionLines(room)]);
+  const lines = toCalcLines(room.calculationLines, room.measureDigits, skip);
+  const hasDeductions = lines.some((l) => l.deduction && !l.section);
+  return lines.filter((l) =>
+    room.terrace || !hasDeductions ? !(l.deduction || (l.section && !l.base)) : true,
   );
+};
 import type { FloorItem, ObjectInfo, RoomItem } from "@/lib/woflv/types";
 
 interface Props {
@@ -90,7 +96,7 @@ function RoomRow({ room, index }: { room: RoomItem; index: number }) {
                 {i === 0
                   ? roomFactor(room).replace(" ", "")
                   : line.deduction && !line.section
-                    ? deductionFactorFor(room.deductionFactors, line.sourceIndex).replace(" ", "")
+                    ? effectiveDeductionFactor(room, line.sourceIndex).replace(" ", "")
                     : "\u00a0"}
               </span>
             </span>

@@ -575,6 +575,7 @@
 .rk-summary-h { font-size: 16px; margin-bottom: 8px; }
 .rk-lead { margin: 0 0 8px; font-size: 12px; line-height: 1.55; color: #444; max-width: 600px; }
 
+.rk-reason { display: block; font-size: 0.85em; color: #5e5e5e; font-weight: 400; margin-top: 2px; }
 .rk-lg { display: grid; grid-template-columns: 44px minmax(0, 1fr) 150px; gap: 3px 14px; padding: 10px 0; border-bottom: 1px solid #efefef; align-items: start; }
 .rk-lg:last-child { border-bottom: none; }
 .rk-lg svg { grid-row: span 2; }
