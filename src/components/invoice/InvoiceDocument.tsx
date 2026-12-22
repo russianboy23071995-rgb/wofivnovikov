@@ -1,6 +1,6 @@
 import logo from "@/assets/inv_logo.png.asset.json";
 import watermark from "@/assets/inv_watermark.png.asset.json";
-import stamp from "@/assets/stamp_signature.png.asset.json";
+import stampUrl from "@/assets/stempel.png";
 import { Paginated, type DocBlock } from "@/components/doc/Paginated";
 import {
   computeTotals,
@@ -166,7 +166,7 @@ export function InvoiceDocument({ invoice, invoiceNumber, mode = "invoice" }: { 
     node: (
       <div className="inv-sign">
         <p>Mit freundlichen Grüßen</p>
-        <img src={stamp.url} alt="Stempel und Unterschrift" className="inv-stamp" />
+        <img src={stampUrl} alt="Stempel" className="inv-stamp" />
         <p>Christoph Novikov</p>
       </div>
     ),
