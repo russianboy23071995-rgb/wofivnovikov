@@ -2,9 +2,8 @@
  *  Deckblatt, Legende, je Geschoss ein Abschnitt mit Raumkarten (Tabellen + Skizze + Ergebnisband),
  *  Fortsetzung über Seiten, Zusammenfassung mit allen Räumen. Ein Raum wird nie geteilt. */
 import type { ReactNode } from "react";
-import stampUrl from "@/assets/stempel.png";
 import { Paginated, type DocBlock, type DocSection } from "@/components/doc/Paginated";
-import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
+import { coverBlocks, PageFrame, StampWithSignature } from "@/components/woflv/doc-common";
 import { RoomSketch } from "@/components/woflv/RoomSketch";
 import { roomArea, sumAreas } from "@/lib/woflv/area";
 import { COMPANY_NAME } from "@/lib/woflv/defaults";
@@ -565,7 +564,7 @@ export function RaumkarteDocument({ info, floors, rooms }: Props) {
     node: (
       <div className="rk-signoff">
         <div>Berechnung und Aufmaß aufgestellt durch</div>
-        <img src={stampUrl} className="doc-stamp" alt={COMPANY_NAME} />
+        <StampWithSignature alt={COMPANY_NAME} />
         <div>
           {info.footerLocation}, {info.footerDate}
         </div>

@@ -564,6 +564,18 @@
   margin: 0.15cm 0;
 }
 
+/* Unterschrift über dem Stempel: Lage und Größe relativ zur Stempelhöhe, gemessen an der
+   unterschriebenen Rechnung RE.26.0011 (Unterschrift beginnt links oberhalb und läuft schräg darüber). */
+.doc-stamp-wrap { position: relative; display: inline-block; --stamp-h: 2.08cm; }
+.doc-signature {
+  position: absolute;
+  left: calc(var(--stamp-h) * -0.1);
+  top: calc(var(--stamp-h) * -0.42);
+  height: calc(var(--stamp-h) * 1.45);
+  width: auto;
+  pointer-events: none;
+}
+
 .doc-stamp {
   height: 2.08cm;
   width: auto;

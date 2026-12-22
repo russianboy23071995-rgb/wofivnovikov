@@ -1,6 +1,8 @@
 /** Gemeinsame Teile der Berechnungsdokumente: Seitenrahmen (Kopf/Fuß) und Deckblatt mit Vorbemerkungen. */
 import type { ReactNode } from "react";
 import logoIcon from "@/assets/logo_icon.png.asset.json";
+import stampUrl from "@/assets/stempel.png";
+import signatureUrl from "@/assets/unterschrift.svg";
 import {
   COMPANY_NAME,
   COMPANY_TAGLINE,
@@ -14,6 +16,16 @@ import {
 import { toPrefaceBlocks } from "@/lib/woflv/format";
 import type { DocBlock } from "@/components/doc/Paginated";
 import type { ObjectInfo } from "@/lib/woflv/types";
+
+/** Stempel mit Unterschrift; die Unterschrift liegt wie im Original schräg über dem Stempel. */
+export function StampWithSignature({ alt }: { alt: string }) {
+  return (
+    <span className="doc-stamp-wrap">
+      <img src={stampUrl} className="doc-stamp" alt={alt} />
+      <img src={signatureUrl} className="doc-signature" alt="Unterschrift Christoph Novikov" />
+    </span>
+  );
+}
 
 export function PageFrame({ page, children }: { page: number; children: ReactNode }) {
   return (

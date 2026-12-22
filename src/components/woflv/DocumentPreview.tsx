@@ -1,5 +1,4 @@
 import logoIcon from "@/assets/logo_icon.png.asset.json";
-import stampUrl from "@/assets/stempel.png";
 import {
   COMPANY_NAME,
   COMPANY_TAGLINE,
@@ -21,7 +20,7 @@ import { effectiveDeductionFactor } from "@/lib/woflv/deduction-kind";
 import { exportDeductionName } from "@/lib/woflv/room-card";
 import { outdoorNote } from "@/lib/woflv/outdoor";
 import { Paginated, type DocBlock, type DocTable } from "@/components/doc/Paginated";
-import { coverBlocks, PageFrame } from "@/components/woflv/doc-common";
+import { coverBlocks, PageFrame, StampWithSignature } from "@/components/woflv/doc-common";
 import { RaumkarteDocument } from "@/components/woflv/RaumkarteDocument";
 
 /** Rechenweg-Zeilen fürs Dokument: ohne vernachlässigbare Teilflächen und ohne leere Abzüge (ein Maß 0);
@@ -247,7 +246,7 @@ function ClassicDocument({ info, floors, rooms }: Props) {
     node: (
       <div className="doc-signoff">
         <p>Wohnflächenberechnung erstellt durch</p>
-        <img src={stampUrl} className="doc-stamp" alt={COMPANY_NAME} />
+        <StampWithSignature alt={COMPANY_NAME} />
         <p>
           {info.footerLocation}, {info.footerDate}
         </p>
