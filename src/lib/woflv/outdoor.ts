@@ -44,4 +44,12 @@ export function outdoorFactorIssue(
   return null;
 }
 
+/** Vermerk im PDF, wenn eine Außenfläche über den Regelfall (25 %) hinaus angerechnet wird. */
+export function outdoorNote(factor: string, reason: string | undefined): string | null {
+  const text = reason?.trim().replace(/\s+/g, " ");
+  if (!text || !(pctNumber(factor) > 25)) return null;
+  const sentence = /[.!?]$/.test(text) ? text : `${text}.`;
+  return `Abweichende Anrechnung nach § 4 Nr. 4 WoFlV (Regelfall 25 %): ${sentence}`;
+}
+
 export const OUTDOOR_FACTOR_BLOCKED = (factor: string) => pctNumber(factor) > 50;

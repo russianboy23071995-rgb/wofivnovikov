@@ -172,13 +172,19 @@ function RoomCardView({ room, card }: { room: RoomItem; card: RoomCard }) {
               <td className="n">{formatArea(card.net)}</td>
             </tr>
             {card.terraceFactor ? (
-              <tr>
-                <td>
-                  {outdoorLabel(card.outdoorKind ?? "Terrasse", card.terraceFactor)}
-                  {card.outdoorReason ? <span className="rk-reason">Begründung: {card.outdoorReason}</span> : null}
-                </td>
-                <td className="n">× {card.terraceFactor}</td>
-              </tr>
+              <>
+                <tr>
+                  <td>{outdoorLabel(card.outdoorKind ?? "Terrasse", card.terraceFactor)}</td>
+                  <td className="n">× {card.terraceFactor}</td>
+                </tr>
+                {card.outdoorNote ? (
+                  <tr>
+                    <td colSpan={2} className="rk-reason">
+                      {card.outdoorNote}
+                    </td>
+                  </tr>
+                ) : null}
+              </>
             ) : card.deductions.length > 0 ? (
               <tr>
                 <td>abzüglich Summe Abzüge</td>

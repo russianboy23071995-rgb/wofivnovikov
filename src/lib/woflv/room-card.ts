@@ -6,7 +6,7 @@
 import { emptyDeductionLines, negligibleParts, roomBreakdown, roomFactor, roundCommercial } from "./area";
 import { effectiveDeductionFactor, kindFromName } from "./deduction-kind";
 import { toCalcLines } from "./format";
-import { outdoorKindOf, type OutdoorKind } from "./outdoor";
+import { outdoorKindOf, outdoorNote, type OutdoorKind } from "./outdoor";
 import type { AreaKind, CadDeductionKind, CadRoomGeometry, RoomItem } from "./types";
 
 export { kindFromName };
@@ -53,8 +53,8 @@ export interface RoomCard {
   terraceFactor?: string;
   /** Flächenart der Außenfläche (Terrasse, Loggia …) */
   outdoorKind?: OutdoorKind;
-  /** Begründung bei mehr als 25 % */
-  outdoorReason?: string;
+  /** Vermerk bei mehr als 25 % („Abweichende Anrechnung nach § 4 Nr. 4 WoFlV …“) */
+  outdoorNote?: string;
 }
 
 /** CAD-Geometrie ohne leere Abzugsteile (ein Maß 0). Gefiltert wird vor der Nummerierung:
@@ -206,7 +206,9 @@ export function buildRoomCard(room: RoomItem): RoomCard {
       ? {
           terraceFactor: pctText(room.factor),
           outdoorKind: outdoorKindOf(room),
-          ...(room.outdoorFactorReason?.trim() ? { outdoorReason: room.outdoorFactorReason.trim() } : {}),
+          ...(outdoorNote(room.factor, room.outdoorFactorReason)
+            ? { outdoorNote: outdoorNote(room.factor, room.outdoorFactorReason)! }
+            : {}),
         }
       : {}),
   };
