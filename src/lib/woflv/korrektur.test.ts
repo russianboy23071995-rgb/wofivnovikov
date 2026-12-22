@@ -253,3 +253,21 @@ test("Bestehende Musterberechnung: Gesamtsumme unverändert", () => {
   const cardTotal = rooms.reduce((s, r) => s + buildRoomCard(r).result, 0);
   assert.equal(Math.round(total * 100), Math.round(cardTotal * 100));
 });
+
+test("Korrekturauftrag 2: Abschnitt 4 der Vorbemerkungen mit Rundungshinweis", async () => {
+  const { updatePreface } = await import("./project");
+  const { PREFACE_FROM_PLANS, PREFACE_ON_SITE } = await import("./defaults");
+  const sentence =
+    "Alle Flächenangaben sind kaufmännisch auf zwei Nachkommastellen gerundet (z. B. 10,445 m² → 10,45 m²). Innerhalb eines Raumes wird mit ungerundeten Werten gerechnet. Beim Nachrechnen mit den gerundeten Einzelwerten sind daher Abweichungen von 0,01 m² möglich.";
+  for (const text of [PREFACE_ON_SITE, PREFACE_FROM_PLANS]) {
+    assert.ok(text.includes(sentence));
+    assert.equal(updatePreface(text), text);
+  }
+  // gespeicherter Stand vor dem 22.12.2026, sonst bearbeitet: nur der Rundungssatz wird ergänzt
+  const stored =
+    "4. Messgenauigkeit und Toleranzen\nEigener Text.\nAlle Flächenangaben sind kaufmännisch auf zwei Nachkommastellen gerundet (z. B. 10,445 m² → 10,45 m²).\n\n5. Zweck";
+  assert.equal(
+    updatePreface(stored),
+    `4. Messgenauigkeit und Toleranzen\nEigener Text.\n${sentence}\n\n5. Zweck`,
+  );
+});

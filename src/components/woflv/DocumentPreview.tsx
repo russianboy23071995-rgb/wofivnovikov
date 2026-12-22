@@ -1,5 +1,5 @@
 import logoIcon from "@/assets/logo_icon.png.asset.json";
-import stampSignature from "@/assets/stamp_signature.png.asset.json";
+import stampUrl from "@/assets/stempel.png";
 import {
   COMPANY_NAME,
   COMPANY_TAGLINE,
@@ -243,7 +243,7 @@ function ClassicDocument({ info, floors, rooms }: Props) {
     node: (
       <div className="doc-signoff">
         <p>Wohnflächenberechnung erstellt durch</p>
-        <img src={stampSignature.url} className="doc-stamp" alt={COMPANY_NAME} />
+        <img src={stampUrl} className="doc-stamp" alt={COMPANY_NAME} />
         <p>
           {info.footerLocation}, {info.footerDate}
         </p>

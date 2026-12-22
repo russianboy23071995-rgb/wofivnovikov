@@ -56,8 +56,25 @@ export function prefaceFor(variant: "onSite" | "fromPlans") {
 
 const DATE_LINE = /^Aufmaß erfolgte? am:.*$/m;
 
-/** Unveränderte frühere Vorgabetexte durch die aktuellen ersetzen; ein eingetragenes Aufmaßdatum bleibt. */
+/** Rundungssatz in Abschnitt 4 bis 22.12.2026 und seine Ergänzung (Korrekturauftrag 2). */
+const ROUNDING_OLD = "Alle Flächenangaben sind kaufmännisch auf zwei Nachkommastellen gerundet (z. B. 10,445 m² → 10,45 m²).";
+const ROUNDING_ADD =
+  " Innerhalb eines Raumes wird mit ungerundeten Werten gerechnet. Beim Nachrechnen mit den gerundeten Einzelwerten sind daher Abweichungen von 0,01 m² möglich.";
+
+/** Unveränderte frühere Vorgabetexte durch die aktuellen ersetzen; ein eingetragenes Aufmaßdatum bleibt.
+ *  Der Rundungssatz wird auch in sonst bearbeiteten Texten ergänzt, wenn er dort unverändert als eigene Zeile steht. */
 export function updatePreface(text: string): string {
+  return addRoundingNote(updateLegacyPreface(text));
+}
+
+function addRoundingNote(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => (line.trim() === ROUNDING_OLD ? ROUNDING_OLD + ROUNDING_ADD : line))
+    .join("\n");
+}
+
+function updateLegacyPreface(text: string): string {
   if (text === LEGACY_PREFACE_FROM_PLANS) return PREFACE_FROM_PLANS;
   const date = text.match(/^Aufmaß erfolgte? am:(.*)$/m)?.[1]?.trim() ?? "";
   if (text.replace(DATE_LINE, "Aufmaß erfolgt am: ") === LEGACY_PREFACE_ON_SITE) {
